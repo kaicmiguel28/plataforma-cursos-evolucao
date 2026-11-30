@@ -96,7 +96,8 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 
 - Curso presencial ou online?
 - Quem recebe o certificado (regra acima)?
-- Avaliação online ou em papel? Formato das questões?
+- Avaliação online ou em papel? Formato das questões? (Fase 4 aguarda essa resposta.
+  Já decidido: nota inteira de 0 a 100.)
 - Datas do primeiro curso (inscrições não abrem antes de janeiro/2027).
 - Logo, cores, modelo de certificado e assinaturas (o cliente já tem).
 - Domínio (ainda não registrado).
