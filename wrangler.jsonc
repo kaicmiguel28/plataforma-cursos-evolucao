@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "plataforma-cursos",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // O painel /admin é protegido pelo Cloudflare Access no domínio próprio.
+  // As URLs *.workers.dev e de preview ficam desligadas para que não exista
+  // nenhum caminho até o Worker que passe por fora do Access.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // Arquivos em public/ (CSS, JS, imagens) são servidos direto pela Cloudflare.
+  "assets": {
+    "directory": "./public"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "plataforma-cursos",
+      // Placeholder: o ID real só existe depois de criar o banco na conta do
+      // cliente (wrangler d1 create). Para o D1 local qualquer valor funciona.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Em produção o padrão é "producao" (painel exige Cloudflare Access).
+  // Localmente, .dev.vars define AMBIENTE=desenvolvimento.
+  "vars": {
+    "AMBIENTE": "producao"
+  }
+}

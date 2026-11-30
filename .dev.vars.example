@@ -1,0 +1,3 @@
+# Copie para .dev.vars (não versionado) para rodar localmente.
+# Em desenvolvimento o /admin fica acessível sem Cloudflare Access.
+AMBIENTE=desenvolvimento
