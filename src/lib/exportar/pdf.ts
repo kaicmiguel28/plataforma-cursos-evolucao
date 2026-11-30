@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { Relacao } from "../../db/relacoes";
+import { winAnsi } from "../texto";
 import { COLUNAS, linhasCabecalho } from "./colunas";
 
 // A4 paisagem, em pontos.
@@ -19,28 +20,6 @@ const COR_TEXTO = rgb(0.1, 0.1, 0.1);
 const COR_SUAVE = rgb(0.35, 0.35, 0.35);
 const COR_LINHA = rgb(0.75, 0.75, 0.75);
 const COR_FUNDO_TITULO = rgb(0.92, 0.93, 0.95);
-
-/**
- * As fontes padrão do PDF (Helvetica) só codificam WinAnsi (Latin-1 +
- * alguns símbolos). Acentos do português estão incluídos; para qualquer
- * outro caractere, tentamos remover o diacrítico e, em último caso, "?".
- */
-const EXTRAS_WINANSI = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
-function winAnsi(texto: string): string {
-  let saida = "";
-  for (const ch of texto.normalize("NFC")) {
-    const cp = ch.codePointAt(0)!;
-    if ((cp >= 0x20 && cp <= 0x7e) || (cp >= 0xa0 && cp <= 0xff) || EXTRAS_WINANSI.has(ch)) {
-      saida += ch;
-    } else if (cp === 0x09 || cp === 0x0a || cp === 0x0d) {
-      saida += " ";
-    } else {
-      const base = ch.normalize("NFD").replace(/[̀-ͯ]/g, "");
-      saida += base && [...base].every((b) => b.codePointAt(0)! <= 0xff) ? base : "?";
-    }
-  }
-  return saida;
-}
 
 /** Quebra o texto em linhas que caibam na largura (quebra palavras longas). */
 function quebrar(texto: string, fonte: PDFFont, tamanho: number, largura: number): string[] {

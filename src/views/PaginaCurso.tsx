@@ -12,7 +12,42 @@ type Props = {
   erros?: Erros<CampoInscricao>;
   /** Mensagem geral acima do formulário (ex.: CPF já inscrito). */
   aviso?: string;
+  /** Formulário de certificado: CPF digitado e erro, se houver. */
+  certificado?: { cpf: string; erro: string };
 };
+
+function SecaoCertificado({ curso, estado }: { curso: CursoComTotal; estado?: Props["certificado"] }) {
+  return (
+    <section id="certificado" class="cartao destaque">
+      <h2>Certificado</h2>
+      <p>Os certificados deste curso estão disponíveis. Informe seu CPF para baixar o seu.</p>
+      <form method="post" action={`/curso/${curso.slug}/certificado#certificado`} class="formulario-inline" novalidate>
+        {estado?.erro && (
+          <p class="alerta alerta-erro" role="alert">
+            {estado.erro}
+          </p>
+        )}
+        <div class={estado?.erro ? "campo com-erro" : "campo"}>
+          <label for="cpf-certificado">CPF</label>
+          <input
+            id="cpf-certificado"
+            name="cpf"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength={14}
+            placeholder="000.000.000-00"
+            data-mascara="cpf"
+            value={estado?.cpf ?? ""}
+            required
+          />
+        </div>
+        <button type="submit" class="botao">
+          Baixar certificado (PDF)
+        </button>
+      </form>
+    </section>
+  );
+}
 
 function periodoCurso(curso: CursoComTotal): string | null {
   const { data_inicio_curso: ini, data_fim_curso: fim } = curso;
@@ -21,7 +56,8 @@ function periodoCurso(curso: CursoComTotal): string | null {
   return null;
 }
 
-export function PaginaCurso({ curso, estado, valores, erros, aviso }: Props) {
+export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado }: Props) {
+  const certificadosLiberados = curso.certificados_liberados_em !== null;
   const periodo = periodoCurso(curso);
   const itens = curso.programacao.split("\n").filter(Boolean);
   const vagasRestantes = curso.vagas !== null ? Math.max(curso.vagas - curso.total_inscritos, 0) : null;
@@ -30,7 +66,7 @@ export function PaginaCurso({ curso, estado, valores, erros, aviso }: Props) {
     <Layout
       titulo={curso.titulo}
       descricao={curso.descricao.split("\n")[0]}
-      scripts={estado === "abertas" ? ["/js/mascaras.js"] : undefined}
+      scripts={estado === "abertas" || certificadosLiberados ? ["/js/mascaras.js"] : undefined}
     >
       <article class="curso">
         <h1>{curso.titulo}</h1>
@@ -72,6 +108,18 @@ export function PaginaCurso({ curso, estado, valores, erros, aviso }: Props) {
               Fazer inscrição
             </a>
           </p>
+        )}
+
+        {certificadosLiberados ? (
+          <SecaoCertificado curso={curso} estado={certificado} />
+        ) : (
+          certificado?.erro && (
+            <section id="certificado">
+              <p class="alerta" role="alert">
+                {certificado.erro}
+              </p>
+            </section>
+          )
         )}
 
         {curso.descricao && (

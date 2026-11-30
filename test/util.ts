@@ -9,6 +9,9 @@ export async function limparBanco(): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DROP TRIGGER IF EXISTS relacoes_sem_delete"),
     env.DB.prepare("DELETE FROM relacoes"),
+    env.DB.prepare("DELETE FROM certificados"),
+    env.DB.prepare("DELETE FROM conclusoes"),
+    env.DB.prepare("DELETE FROM avaliacoes"),
     env.DB.prepare("DELETE FROM inscricoes"),
     env.DB.prepare("DELETE FROM cursos"),
     env.DB.prepare(
@@ -50,12 +53,13 @@ export async function criarCurso(opcoes: {
 export async function inserirInscricao(
   cursoId: number,
   dados: { nome: string; cpf: string; escola?: string; funcao?: string; criadoEm?: string },
-): Promise<void> {
+): Promise<number> {
   const quando = dados.criadoEm ?? new Date().toISOString();
-  await env.DB.prepare(
+  const r = await env.DB.prepare(
     `INSERT INTO inscricoes (curso_id, nome, cpf, email, whatsapp, escola, funcao, aceite_lgpd_em, criado_em)
-     VALUES (?, ?, ?, 'pessoa@exemplo.com', '85987654321', ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, 'pessoa@exemplo.com', '85987654321', ?, ?, ?, ?) RETURNING id`,
   )
     .bind(cursoId, dados.nome, dados.cpf, dados.escola ?? "EMEF Exemplo", dados.funcao ?? "Professora", quando, quando)
-    .run();
+    .first<{ id: number }>();
+  return r!.id;
 }

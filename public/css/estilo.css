@@ -369,7 +369,7 @@ h2 {
 .cartao .dica {
   color: var(--cor-suave);
 }
-.gerar-relacao {
+.acao-confirmada {
   margin-top: 1rem;
   display: flex;
   flex-direction: column;
@@ -404,4 +404,46 @@ h2 {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Fase 3: certificados e validação */
+.cartao.destaque {
+  border-color: var(--cor-primaria);
+  border-width: 2px;
+}
+.formulario-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: flex-end;
+}
+.formulario-inline .alerta {
+  flex-basis: 100%;
+}
+.formulario-inline .campo {
+  flex: 1 1 220px;
+  margin-bottom: 0.75rem;
+}
+.formulario-inline .botao {
+  margin-bottom: 0.75rem;
+}
+.validacao-ok {
+  border-color: #abefc6;
+  background: var(--cor-ok-fundo);
+}
+.selo-validacao {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--cor-ok);
+}
+.tabela .centro {
+  text-align: center;
+}
+.tabela input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.suave {
+  color: var(--cor-suave);
 }

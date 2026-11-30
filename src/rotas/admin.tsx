@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { atualizarCurso, buscarCursoPorId, criarCurso, listarTodosCursos, slugEmUso } from "../db/cursos";
+import { definirLiberacao, emitirPendentes, salvarConclusoes, situacaoCertificados } from "../db/certificados";
 import { buscarRelacao, filtrarInscricoes, gerarRelacao, listarInscricoes, listarRelacoes } from "../db/relacoes";
 import { agoraIso } from "../lib/datas";
 import { nomeArquivo } from "../lib/exportar/colunas";
@@ -126,6 +127,9 @@ admin.post("/cursos/:id{[0-9]+}", async (c) => {
 
 const AVISOS_INSCRITOS: Record<string, string> = {
   relacao: "Relação oficial gerada e congelada. Baixe o PDF ou a planilha abaixo.",
+  concluintes: "Concluintes salvos.",
+  liberados: "Certificados liberados.",
+  suspensos: "Downloads de certificados suspensos.",
 };
 
 admin.get("/cursos/:id{[0-9]+}/inscritos", async (c) => {
@@ -136,7 +140,7 @@ admin.get("/cursos/:id{[0-9]+}/inscritos", async (c) => {
   const busca = (c.req.query("q") ?? "").slice(0, 100);
   const todas = await listarInscricoes(db, curso.id);
   const ordem = new Map(todas.map((i, indice) => [i.id, indice + 1]));
-  const relacoes = await listarRelacoes(db, curso.id);
+  const [relacoes, situacoes] = await Promise.all([listarRelacoes(db, curso.id), situacaoCertificados(db, curso)]);
 
   return c.html(
     <PaginaInscritos
@@ -145,6 +149,7 @@ admin.get("/cursos/:id{[0-9]+}/inscritos", async (c) => {
       ordem={ordem}
       busca={busca}
       relacoes={relacoes}
+      situacoes={situacoes}
       agora={agoraIso()}
       aviso={AVISOS_INSCRITOS[c.req.query("ok") ?? ""]}
     />,
@@ -162,6 +167,52 @@ admin.post("/cursos/:id{[0-9]+}/relacoes", async (c) => {
   }
   await gerarRelacao(db, curso, agoraIso());
   return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=relacao#relacoes`, 303);
+});
+
+/** Lista de valores de um campo repetido (ex.: vários checkboxes "ids"). */
+function lista(form: Record<string, string | File | (string | File)[]>, campo: string): string[] {
+  const v = form[campo] ?? form[`${campo}[]`];
+  const valores = Array.isArray(v) ? v : v === undefined ? [] : [v];
+  return valores.filter((x): x is string => typeof x === "string");
+}
+
+admin.post("/cursos/:id{[0-9]+}/conclusoes", async (c) => {
+  const db = c.env.DB;
+  const curso = await buscarCursoPorId(db, Number(c.req.param("id")));
+  if (!curso) return c.notFound();
+
+  const form = await c.req.parseBody({ all: true });
+  const paraNumeros = (xs: string[]) => xs.filter((x) => /^\d+$/.test(x)).map(Number);
+  const ids = paraNumeros(lista(form, "ids"));
+  const marcados = new Set(paraNumeros(lista(form, "concluinte")));
+  await salvarConclusoes(db, curso.id, ids, marcados, agoraIso());
+
+  // Com certificados já liberados, quem passou a cumprir a regra já recebe o seu.
+  if (curso.certificados_liberados_em) await emitirPendentes(db, curso, agoraIso());
+
+  const busca = texto(form, "busca");
+  const q = busca ? `&q=${encodeURIComponent(busca)}` : "";
+  return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=concluintes${q}#inscritos`, 303);
+});
+
+admin.post("/cursos/:id{[0-9]+}/certificados/:acao{liberar|suspender}", async (c) => {
+  const db = c.env.DB;
+  const curso = await buscarCursoPorId(db, Number(c.req.param("id")));
+  if (!curso) return c.notFound();
+
+  const form = await c.req.parseBody();
+  if (texto(form, "confirmar") !== "sim") {
+    return c.redirect(`/admin/cursos/${curso.id}/inscritos#certificados`, 303);
+  }
+
+  const agora = agoraIso();
+  if (c.req.param("acao") === "liberar") {
+    await definirLiberacao(db, curso.id, agora);
+    await emitirPendentes(db, curso, agora);
+    return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=liberados#certificados`, 303);
+  }
+  await definirLiberacao(db, curso.id, null);
+  return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=suspensos#certificados`, 303);
 });
 
 const FORMATOS = {

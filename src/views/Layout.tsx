@@ -7,10 +7,12 @@ type Props = {
   descricao?: string;
   /** Painel admin: sem indexação e com cabeçalho próprio. */
   admin?: boolean;
+  /** Página com dados pessoais (ex.: validação): não indexar em buscadores. */
+  semIndexacao?: boolean;
   scripts?: string[];
 };
 
-export function Layout({ titulo, children, descricao, admin, scripts }: Props) {
+export function Layout({ titulo, children, descricao, admin, semIndexacao, scripts }: Props) {
   return (
     <html lang="pt-BR">
       <head>
@@ -18,7 +20,7 @@ export function Layout({ titulo, children, descricao, admin, scripts }: Props) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{titulo === NOME_SITE ? titulo : `${titulo} — ${NOME_SITE}`}</title>
         {descricao && <meta name="description" content={descricao} />}
-        {admin && <meta name="robots" content="noindex, nofollow" />}
+        {(admin || semIndexacao) && <meta name="robots" content="noindex, nofollow" />}
         <link rel="stylesheet" href="/css/estilo.css" />
         {scripts?.map((src) => <script src={src} defer></script>)}
       </head>

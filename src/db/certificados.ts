@@ -1,0 +1,156 @@
+import { gerarCodigo } from "../lib/codigo";
+import type { Certificado, Curso, Inscricao, RegraCertificado } from "../tipos";
+
+/**
+ * Condição SQL de elegibilidade para cada regra (alias "i" = inscricoes).
+ * Os fragmentos são fixos (nunca vêm do usuário).
+ */
+const CONDICAO: Record<RegraCertificado, string> = {
+  todos_inscritos: "1 = 1",
+  avaliacao_respondida:
+    "EXISTS (SELECT 1 FROM avaliacoes a WHERE a.inscricao_id = i.id AND a.respondida_em IS NOT NULL)",
+  concluinte_marcado:
+    "EXISTS (SELECT 1 FROM conclusoes c WHERE c.inscricao_id = i.id AND c.concluinte = 1)",
+};
+
+export type SituacaoCertificado = {
+  inscricao_id: number;
+  elegivel: number; // 0 | 1
+  concluinte: number | null;
+  codigo_validacao: string | null;
+};
+
+/** Situação de cada inscrição do curso: elegível? marcada? já emitido? */
+export async function situacaoCertificados(db: D1Database, curso: Curso): Promise<Map<number, SituacaoCertificado>> {
+  const r = await db
+    .prepare(
+      `SELECT i.id AS inscricao_id,
+              (${CONDICAO[curso.regra_certificado]}) AS elegivel,
+              (SELECT c.concluinte FROM conclusoes c WHERE c.inscricao_id = i.id) AS concluinte,
+              (SELECT ce.codigo_validacao FROM certificados ce WHERE ce.inscricao_id = i.id) AS codigo_validacao
+       FROM inscricoes i WHERE i.curso_id = ?`,
+    )
+    .bind(curso.id)
+    .all<SituacaoCertificado>();
+  return new Map(r.results.map((s) => [s.inscricao_id, s]));
+}
+
+async function elegivel(db: D1Database, curso: Curso, inscricaoId: number): Promise<boolean> {
+  const r = await db
+    .prepare(`SELECT 1 FROM inscricoes i WHERE i.id = ? AND i.curso_id = ? AND (${CONDICAO[curso.regra_certificado]})`)
+    .bind(inscricaoId, curso.id)
+    .first();
+  return r !== null;
+}
+
+export async function buscarCertificadoPorInscricao(db: D1Database, inscricaoId: number): Promise<Certificado | null> {
+  return db.prepare("SELECT * FROM certificados WHERE inscricao_id = ?").bind(inscricaoId).first<Certificado>();
+}
+
+export async function buscarCertificadoPorCodigo(db: D1Database, codigo: string): Promise<Certificado | null> {
+  return db.prepare("SELECT * FROM certificados WHERE codigo_validacao = ?").bind(codigo).first<Certificado>();
+}
+
+/** Cria o certificado (dados congelados). Se já existir, devolve o existente. */
+async function emitir(db: D1Database, curso: Curso, inscricao: Inscricao, agora: string): Promise<Certificado> {
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    try {
+      await db
+        .prepare(
+          `INSERT INTO certificados (inscricao_id, codigo_validacao, emitido_em, nome, cpf, curso_titulo,
+                                     carga_horaria, municipio, data_inicio_curso, data_fim_curso)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (inscricao_id) DO NOTHING`,
+        )
+        .bind(
+          inscricao.id,
+          gerarCodigo(),
+          agora,
+          inscricao.nome,
+          inscricao.cpf,
+          curso.titulo,
+          curso.carga_horaria,
+          curso.municipio,
+          curso.data_inicio_curso,
+          curso.data_fim_curso,
+        )
+        .run();
+      break;
+    } catch (e) {
+      // Colisão de código (chance desprezível): tenta outro.
+      if (!(e instanceof Error && e.message.includes("codigo_validacao"))) throw e;
+    }
+  }
+  return (await buscarCertificadoPorInscricao(db, inscricao.id))!;
+}
+
+export type ResultadoCertificado =
+  | { ok: true; certificado: Certificado }
+  | { ok: false; motivo: "nao_liberado" | "indisponivel" };
+
+/**
+ * Certificado do cursista que informou o CPF. Emite na primeira vez.
+ *
+ * "indisponivel" cobre tanto "CPF não inscrito" quanto "não cumpre a regra"
+ * de propósito: a resposta não revela se alguém está inscrito no curso.
+ */
+export async function certificadoDoCursista(
+  db: D1Database,
+  curso: Curso,
+  cpf: string,
+  agora: string,
+): Promise<ResultadoCertificado> {
+  if (!curso.certificados_liberados_em) return { ok: false, motivo: "nao_liberado" };
+
+  const inscricao = await db
+    .prepare("SELECT * FROM inscricoes WHERE curso_id = ? AND cpf = ?")
+    .bind(curso.id, cpf)
+    .first<Inscricao>();
+  if (!inscricao) return { ok: false, motivo: "indisponivel" };
+
+  const existente = await buscarCertificadoPorInscricao(db, inscricao.id);
+  if (existente) return { ok: true, certificado: existente };
+
+  if (!(await elegivel(db, curso, inscricao.id))) return { ok: false, motivo: "indisponivel" };
+  return { ok: true, certificado: await emitir(db, curso, inscricao, agora) };
+}
+
+/** Emite de uma vez os certificados de todos os elegíveis que ainda não têm. */
+export async function emitirPendentes(db: D1Database, curso: Curso, agora: string): Promise<number> {
+  const r = await db
+    .prepare(
+      `SELECT i.* FROM inscricoes i
+       WHERE i.curso_id = ? AND (${CONDICAO[curso.regra_certificado]})
+         AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.inscricao_id = i.id)
+       ORDER BY i.criado_em, i.id`,
+    )
+    .bind(curso.id)
+    .all<Inscricao>();
+  for (const inscricao of r.results) await emitir(db, curso, inscricao, agora);
+  return r.results.length;
+}
+
+export async function definirLiberacao(db: D1Database, cursoId: number, liberadoEm: string | null): Promise<void> {
+  await db.prepare("UPDATE cursos SET certificados_liberados_em = ? WHERE id = ?").bind(liberadoEm, cursoId).run();
+}
+
+/**
+ * Marca/desmarca concluintes. Só mexe nas inscrições listadas em `ids`
+ * (as que estavam visíveis na tela), para a busca não desmarcar as demais.
+ */
+export async function salvarConclusoes(
+  db: D1Database,
+  cursoId: number,
+  ids: number[],
+  marcados: Set<number>,
+  agora: string,
+): Promise<void> {
+  if (ids.length === 0) return;
+  const stmt = db.prepare(
+    `INSERT INTO conclusoes (inscricao_id, concluinte, marcado_em)
+     SELECT id, ?, ? FROM inscricoes WHERE id = ? AND curso_id = ?
+     ON CONFLICT (inscricao_id) DO UPDATE SET concluinte = excluded.concluinte, marcado_em = excluded.marcado_em
+     WHERE conclusoes.concluinte != excluded.concluinte`,
+  );
+  await db.batch(ids.map((id) => stmt.bind(marcados.has(id) ? 1 : 0, agora, id, cursoId)));
+}

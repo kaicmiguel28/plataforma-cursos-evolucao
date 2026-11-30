@@ -1,12 +1,17 @@
 import { Hono } from "hono";
 import { buscarCursoAtivoPorSlug, estadoInscricoes, listarCursosAtivos } from "../db/cursos";
+import { buscarCertificadoPorCodigo, certificadoDoCursista } from "../db/certificados";
 import { cpfJaInscrito, inscrever } from "../db/inscricoes";
+import { gerarCertificadoPdf } from "../lib/certificado-pdf";
+import { formatarCodigo, normalizarCodigo } from "../lib/codigo";
+import { cpfValido, normalizarCpf } from "../lib/cpf";
 import { agoraIso } from "../lib/datas";
 import { texto, validarInscricao } from "../lib/validacao";
 import type { AppEnv } from "../tipos";
 import { Confirmacao } from "../views/Confirmacao";
 import { PaginaCurso } from "../views/PaginaCurso";
 import { PaginaErro, PaginaInicial, PaginaPrivacidade } from "../views/Paginas";
+import { PaginaValidar } from "../views/Validar";
 
 export const publico = new Hono<AppEnv>();
 
@@ -73,4 +78,69 @@ publico.post("/curso/:slug/inscricao", async (c) => {
     <Confirmacao curso={curso} nome={dados.nome} cpf={dados.cpf} criadoEm={resultado.criadoEm} numero={resultado.id} />,
     201,
   );
+});
+
+// ---------------------------------------------------------------------------
+// Certificado: download pelo cursista e validação pública
+// ---------------------------------------------------------------------------
+
+publico.post("/curso/:slug/certificado", async (c) => {
+  const db = c.env.DB;
+  const curso = await buscarCursoAtivoPorSlug(db, c.req.param("slug"));
+  if (!curso) return c.notFound();
+  const estado = estadoInscricoes(curso, agoraIso());
+
+  const form = await c.req.parseBody();
+  const cpfDigitado = texto(form, "cpf");
+  const cpf = normalizarCpf(cpfDigitado);
+  const erro = (mensagem: string, status: 404 | 409 | 422) =>
+    c.html(<PaginaCurso curso={curso} estado={estado} certificado={{ cpf: cpfDigitado, erro: mensagem }} />, status);
+
+  if (!cpfValido(cpf)) return erro("CPF inválido. Confira os números digitados.", 422);
+
+  const r = await certificadoDoCursista(db, curso, cpf, agoraIso());
+  if (!r.ok) {
+    if (r.motivo === "nao_liberado") return erro("Os certificados deste curso ainda não foram liberados.", 409);
+    // Mesma mensagem para "não inscrito" e "não cumpre a regra": não revela
+    // se o CPF está inscrito no curso.
+    return erro(
+      "Não há certificado disponível para este CPF neste curso. Se você concluiu o curso e acredita que é um erro, entre em contato com a organização.",
+      404,
+    );
+  }
+
+  const url = `${new URL(c.req.url).origin}/validar/${formatarCodigo(r.certificado.codigo_validacao)}`;
+  const pdf = await gerarCertificadoPdf(r.certificado, url);
+  return c.body(pdf as Uint8Array<ArrayBuffer>, 200, {
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `attachment; filename="certificado-${curso.slug}.pdf"`,
+    "Cache-Control": "no-store",
+  });
+});
+
+publico.get("/validar", (c) => {
+  const digitado = c.req.query("codigo");
+  if (digitado === undefined) return c.html(<PaginaValidar />);
+  const codigo = normalizarCodigo(digitado);
+  if (!codigo) {
+    return c.html(<PaginaValidar digitado={digitado} erro="Código inválido. Ele tem 12 caracteres, no formato XXXX-XXXX-XXXX." />, 422);
+  }
+  return c.redirect(`/validar/${formatarCodigo(codigo)}`, 303);
+});
+
+publico.get("/validar/:codigo", async (c) => {
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  const digitado = c.req.param("codigo");
+  const codigo = normalizarCodigo(digitado);
+  const certificado = codigo ? await buscarCertificadoPorCodigo(c.env.DB, codigo) : null;
+  if (!certificado) {
+    return c.html(
+      <PaginaValidar
+        digitado={digitado}
+        erro="Certificado não encontrado. Confira o código digitado; se estiver correto, este certificado não foi emitido por esta plataforma."
+      />,
+      404,
+    );
+  }
+  return c.html(<PaginaValidar certificado={certificado} />);
 });

@@ -37,6 +37,22 @@ export type Curso = {
   ativo: number;
   criado_em: string;
   atualizado_em: string;
+  /** NULL = certificados ainda não liberados pelo admin. */
+  certificados_liberados_em: string | null;
+};
+
+export type Certificado = {
+  id: number;
+  inscricao_id: number;
+  codigo_validacao: string;
+  emitido_em: string;
+  nome: string;
+  cpf: string;
+  curso_titulo: string;
+  carga_horaria: number;
+  municipio: string;
+  data_inicio_curso: string | null;
+  data_fim_curso: string | null;
 };
 
 export type Inscricao = {

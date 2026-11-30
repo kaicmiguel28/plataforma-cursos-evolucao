@@ -1,3 +1,4 @@
+import { removerAcentos } from "../lib/texto";
 import type { Curso, Inscricao } from "../tipos";
 
 /** Dados do curso como estavam no momento da geração. */
@@ -132,8 +133,7 @@ export async function gerarRelacao(db: D1Database, curso: Curso, agora: string):
 
 /** Busca sem diferenciar maiúsculas nem acentos; números casam com CPF/WhatsApp. */
 export function filtrarInscricoes(inscricoes: Inscricao[], busca: string): Inscricao[] {
-  const normalizar = (s: string) =>
-    s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const normalizar = (s: string) => removerAcentos(s).toLowerCase();
   const termo = normalizar(busca.trim());
   if (!termo) return inscricoes;
   const digitos = busca.replace(/\D/g, "");
