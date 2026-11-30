@@ -22,7 +22,7 @@ npm run dev                      # http://localhost:8787
 | -------------------- | -------------------------------------------------- |
 | `npm run dev`        | `wrangler dev` com D1 local                        |
 | `npm run db:migrar`  | Aplica migrations pendentes no D1 local            |
-| `npm run db:seed`    | Recarrega os dados de exemplo (apaga os atuais)    |
+| `npm run db:seed`    | Recarrega os dados de exemplo (apaga os atuais; falha se já houver relação gerada — use `db:resetar`) |
 | `npm run db:resetar` | Apaga o D1 local e recria do zero                  |
 | `npm test`           | Testes (Vitest dentro do runtime do Workers)       |
 | `npm run typecheck`  | Verificação de tipos                               |

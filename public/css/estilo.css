@@ -350,3 +350,58 @@ h2 {
 .formulario-largo {
   max-width: 820px;
 }
+
+/* Fase 2: inscritos e relação */
+.subtitulo {
+  color: var(--cor-suave);
+  margin-top: -0.5rem;
+}
+.cartao {
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+.cartao h2 {
+  margin-top: 0;
+}
+.cartao .dica {
+  color: var(--cor-suave);
+}
+.gerar-relacao {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.busca {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.busca input {
+  flex: 1 1 240px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  font: inherit;
+}
+.botao-secundario {
+  width: auto;
+  padding: 0.6rem 1rem;
+}
+.sem-quebra {
+  white-space: nowrap;
+}
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

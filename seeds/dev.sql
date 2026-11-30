@@ -52,3 +52,7 @@ VALUES
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+30 days'),
    NULL, NULL,
    2, 'todos_inscritos', NULL, 1);
+
+-- Observação: relações oficiais (tabela relacoes) não podem ser apagadas
+-- (trigger de imutabilidade). Se já existir alguma relação, este seed falha
+-- ao apagar os cursos; use "npm run db:resetar" para recriar o banco do zero.

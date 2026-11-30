@@ -62,6 +62,7 @@ export function ListaCursos({ cursos, agora, aviso }: { cursos: CursoComTotal[];
                     {c.vagas !== null && ` / ${c.vagas}`}
                   </td>
                   <td class="acoes">
+                    <a href={`/admin/cursos/${c.id}/inscritos`}>Inscritos</a>
                     <a href={`/admin/cursos/${c.id}/editar`}>Editar</a>
                     {c.ativo ? (
                       <a href={`/curso/${c.slug}`} target="_blank" rel="noopener">

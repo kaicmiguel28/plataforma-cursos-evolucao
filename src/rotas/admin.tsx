@@ -1,7 +1,13 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { atualizarCurso, buscarCursoPorId, criarCurso, listarTodosCursos, slugEmUso } from "../db/cursos";
+import { buscarRelacao, filtrarInscricoes, gerarRelacao, listarInscricoes, listarRelacoes } from "../db/relacoes";
 import { agoraIso } from "../lib/datas";
+import { nomeArquivo } from "../lib/exportar/colunas";
+import { gerarCsv } from "../lib/exportar/csv";
+import { gerarPdf } from "../lib/exportar/pdf";
+import { gerarXlsx } from "../lib/exportar/xlsx";
+import { PaginaInscritos } from "../views/admin/Inscritos";
 import { textoLongo, texto, validarCurso } from "../lib/validacao";
 import type { AppEnv } from "../tipos";
 import { FormCurso, ListaCursos, VALORES_CURSO_NOVO, valoresDoCurso } from "../views/admin/Admin";
@@ -112,4 +118,68 @@ admin.post("/cursos/:id{[0-9]+}", async (c) => {
   }
   await atualizarCurso(c.env.DB, id, r.dados);
   return c.redirect("/admin?ok=salvo", 303);
+});
+
+// ---------------------------------------------------------------------------
+// Inscritos e relação oficial
+// ---------------------------------------------------------------------------
+
+const AVISOS_INSCRITOS: Record<string, string> = {
+  relacao: "Relação oficial gerada e congelada. Baixe o PDF ou a planilha abaixo.",
+};
+
+admin.get("/cursos/:id{[0-9]+}/inscritos", async (c) => {
+  const db = c.env.DB;
+  const curso = await buscarCursoPorId(db, Number(c.req.param("id")));
+  if (!curso) return c.notFound();
+
+  const busca = (c.req.query("q") ?? "").slice(0, 100);
+  const todas = await listarInscricoes(db, curso.id);
+  const ordem = new Map(todas.map((i, indice) => [i.id, indice + 1]));
+  const relacoes = await listarRelacoes(db, curso.id);
+
+  return c.html(
+    <PaginaInscritos
+      curso={curso}
+      inscricoes={filtrarInscricoes(todas, busca)}
+      ordem={ordem}
+      busca={busca}
+      relacoes={relacoes}
+      agora={agoraIso()}
+      aviso={AVISOS_INSCRITOS[c.req.query("ok") ?? ""]}
+    />,
+  );
+});
+
+admin.post("/cursos/:id{[0-9]+}/relacoes", async (c) => {
+  const db = c.env.DB;
+  const curso = await buscarCursoPorId(db, Number(c.req.param("id")));
+  if (!curso) return c.notFound();
+
+  const form = await c.req.parseBody();
+  if (texto(form, "confirmar") !== "sim") {
+    return c.redirect(`/admin/cursos/${curso.id}/inscritos#relacoes`, 303);
+  }
+  await gerarRelacao(db, curso, agoraIso());
+  return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=relacao#relacoes`, 303);
+});
+
+const FORMATOS = {
+  pdf: { tipo: "application/pdf", extensao: "pdf" },
+  csv: { tipo: "text/csv; charset=utf-8", extensao: "csv" },
+  xlsx: { tipo: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", extensao: "xlsx" },
+} as const;
+
+admin.get("/relacoes/:id{[0-9]+}/:formato{pdf|csv|xlsx}", async (c) => {
+  const relacao = await buscarRelacao(c.env.DB, Number(c.req.param("id")));
+  if (!relacao) return c.notFound();
+
+  const formato = c.req.param("formato") as keyof typeof FORMATOS;
+  const corpo =
+    formato === "pdf" ? await gerarPdf(relacao) : formato === "xlsx" ? gerarXlsx(relacao) : gerarCsv(relacao);
+
+  return c.body(corpo as Uint8Array<ArrayBuffer> | string, 200, {
+    "Content-Type": FORMATOS[formato].tipo,
+    "Content-Disposition": `attachment; filename="${nomeArquivo(relacao)}.${FORMATOS[formato].extensao}"`,
+  });
 });

@@ -1,31 +1,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
+import { criarCurso, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
-const DIA = 24 * 60 * 60 * 1000;
-
-function isoEmDias(dias: number): string {
-  return new Date(Date.now() + dias * DIA).toISOString();
-}
-
-async function criarCurso(opcoes: { slug: string; inicio?: number; fim?: number; vagas?: number | null; ativo?: number }) {
-  const r = await env.DB.prepare(
-    `INSERT INTO cursos (slug, titulo, carga_horaria, municipio, inicio_inscricoes, fim_inscricoes, vagas, ativo)
-     VALUES (?, ?, 40, 'Município Teste', ?, ?, ?, ?) RETURNING id`,
-  )
-    .bind(
-      opcoes.slug,
-      `Curso ${opcoes.slug}`,
-      isoEmDias(opcoes.inicio ?? -1),
-      isoEmDias(opcoes.fim ?? 10),
-      opcoes.vagas ?? null,
-      opcoes.ativo ?? 1,
-    )
-    .first<{ id: number }>();
-  return r!.id;
-}
-
 function dadosValidos(extra: Record<string, string> = {}): Record<string, string> {
   return {
     nome: "Maria da Silva",
@@ -56,9 +34,7 @@ async function contarInscricoes(cursoId: number): Promise<number> {
   return r!.n;
 }
 
-beforeEach(async () => {
-  await env.DB.batch([env.DB.prepare("DELETE FROM inscricoes"), env.DB.prepare("DELETE FROM cursos")]);
-});
+beforeEach(limparBanco);
 
 describe("página do curso", () => {
   it("mostra o formulário quando as inscrições estão abertas", async () => {

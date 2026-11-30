@@ -19,7 +19,9 @@
     "url": "git+https://github.com/kaicmiguel28/plataforma-cursos-evolucao.git"
   },
   "dependencies": {
-    "hono": "^4.13.23"
+    "fflate": "^0.8.3",
+    "hono": "^4.13.23",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.1",
