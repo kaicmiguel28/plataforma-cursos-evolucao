@@ -2,11 +2,11 @@ import { env } from "cloudflare:workers";
 import { PDFDocument } from "pdf-lib";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
+import { ACESSO } from "./acesso-teste";
 import { formatarCodigo, gerarCodigo, normalizarCodigo } from "../src/lib/codigo";
 import { criarCurso, inserirInscricao, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
-const ACESSO = { "Cf-Access-Jwt-Assertion": "x" };
 const FORM = { "Content-Type": "application/x-www-form-urlencoded", Origin: ORIGEM };
 
 function post(path: string, corpo: string | URLSearchParams, admin = false) {

@@ -6,6 +6,7 @@ import { gerarCertificadoPdf } from "../lib/certificado-pdf";
 import { formatarCodigo, normalizarCodigo } from "../lib/codigo";
 import { cpfValido, normalizarCpf } from "../lib/cpf";
 import { agoraIso } from "../lib/datas";
+import { limitarTentativas } from "../lib/limite";
 import { texto, validarInscricao } from "../lib/validacao";
 import type { AppEnv } from "../tipos";
 import { Confirmacao } from "../views/Confirmacao";
@@ -30,7 +31,7 @@ publico.get("/curso/:slug", async (c) => {
   return c.html(<PaginaCurso curso={curso} estado={estadoInscricoes(curso, agoraIso())} />);
 });
 
-publico.post("/curso/:slug/inscricao", async (c) => {
+publico.post("/curso/:slug/inscricao", limitarTentativas("inscricao"), async (c) => {
   const db = c.env.DB;
   const curso = await buscarCursoAtivoPorSlug(db, c.req.param("slug"));
   if (!curso) return c.notFound();
@@ -84,7 +85,7 @@ publico.post("/curso/:slug/inscricao", async (c) => {
 // Certificado: download pelo cursista e validação pública
 // ---------------------------------------------------------------------------
 
-publico.post("/curso/:slug/certificado", async (c) => {
+publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async (c) => {
   const db = c.env.DB;
   const curso = await buscarCursoAtivoPorSlug(db, c.req.param("slug"));
   if (!curso) return c.notFound();
@@ -128,7 +129,7 @@ publico.get("/validar", (c) => {
   return c.redirect(`/validar/${formatarCodigo(codigo)}`, 303);
 });
 
-publico.get("/validar/:codigo", async (c) => {
+publico.get("/validar/:codigo", limitarTentativas("validar"), async (c) => {
   c.header("X-Robots-Tag", "noindex, nofollow");
   const digitado = c.req.param("codigo");
   const codigo = normalizarCodigo(digitado);

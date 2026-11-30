@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
+import { ACESSO } from "./acesso-teste";
 import { criarCurso, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
@@ -43,7 +44,7 @@ describe("página do curso", () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("Curso aberto");
-    expect(html).toContain('action="/curso/aberto/inscricao#inscricao"');
+    expect(html).toContain('action="/curso/aberto/inscricao"');
   });
 
   it("esconde o formulário antes da abertura e depois do encerramento", async () => {
@@ -184,7 +185,7 @@ describe("painel /admin", () => {
   });
 
   it("abre com o cabeçalho do Access e não expõe na rota pública", async () => {
-    const res = await app.request("/admin", { headers: { "Cf-Access-Jwt-Assertion": "x" } }, env);
+    const res = await app.request("/admin", { headers: ACESSO }, env);
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });

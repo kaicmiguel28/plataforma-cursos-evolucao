@@ -30,6 +30,21 @@
   // Em produção o padrão é "producao" (painel exige Cloudflare Access).
   // Localmente, .dev.vars define AMBIENTE=desenvolvimento.
   "vars": {
-    "AMBIENTE": "producao"
-  }
+    "AMBIENTE": "producao",
+    // Preencher ao configurar o Cloudflare Access na conta do cliente
+    // (Zero Trust → Access → Applications → /admin). Vazio = painel fechado.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+
+  // Limite de requisições por IP nos formulários públicos (inscrição,
+  // download de certificado e validação). Gratuito no plano Workers.
+  // O namespace_id é um número qualquer, único na conta.
+  "ratelimits": [
+    {
+      "name": "LIMITE_PUBLICO",
+      "namespace_id": "1001",
+      "simple": { "limit": 30, "period": 60 }
+    }
+  ]
 }

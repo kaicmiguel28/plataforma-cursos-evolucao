@@ -21,9 +21,9 @@ function SecaoCertificado({ curso, estado }: { curso: CursoComTotal; estado?: Pr
     <section id="certificado" class="cartao destaque">
       <h2>Certificado</h2>
       <p>Os certificados deste curso estão disponíveis. Informe seu CPF para baixar o seu.</p>
-      <form method="post" action={`/curso/${curso.slug}/certificado#certificado`} class="formulario-inline" novalidate>
+      <form method="post" action={`/curso/${curso.slug}/certificado`} class="formulario-inline" novalidate>
         {estado?.erro && (
-          <p class="alerta alerta-erro" role="alert">
+          <p class="alerta alerta-erro" role="alert" id="certificado-erro">
             {estado.erro}
           </p>
         )}
@@ -38,6 +38,9 @@ function SecaoCertificado({ curso, estado }: { curso: CursoComTotal; estado?: Pr
             placeholder="000.000.000-00"
             data-mascara="cpf"
             value={estado?.cpf ?? ""}
+            aria-invalid={estado?.erro ? "true" : undefined}
+            aria-describedby={estado?.erro ? "certificado-erro" : undefined}
+            autofocus={estado?.erro ? true : undefined}
             required
           />
         </div>
@@ -115,7 +118,7 @@ export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado 
         ) : (
           certificado?.erro && (
             <section id="certificado">
-              <p class="alerta" role="alert">
+              <p class="alerta" role="alert" tabindex={-1} autofocus>
                 {certificado.erro}
               </p>
             </section>
@@ -143,8 +146,9 @@ export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado 
         <section id="inscricao">
           <h2>Inscrição</h2>
           {estado === "abertas" && (
-            // "#inscricao" faz a resposta (com erros) abrir já rolada até o formulário.
-            <FormInscricao acao={`/curso/${curso.slug}/inscricao#inscricao`} valores={valores} erros={erros} aviso={aviso} />
+            // Sem "#âncora" na ação: o navegador ignora autofocus quando a URL
+            // aponta para um elemento. O autofocus no 1º erro já rola até ele.
+            <FormInscricao acao={`/curso/${curso.slug}/inscricao`} valores={valores} erros={erros} aviso={aviso} />
           )}
           {estado === "em_breve" && (
             <p class="alerta">

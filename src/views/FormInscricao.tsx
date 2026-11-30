@@ -14,10 +14,14 @@ type CampoProps = {
   valores: Record<string, string>;
   erros: Erros<CampoInscricao>;
   dica?: string;
+  /** Primeiro campo com erro: recebe o foco ao carregar a página. */
+  foco?: CampoInscricao;
   [atributo: string]: unknown;
 };
 
-function Campo({ nome, rotulo, tipo = "text", valores, erros, dica, ...resto }: CampoProps) {
+const ORDEM_CAMPOS: CampoInscricao[] = ["nome", "cpf", "email", "whatsapp", "escola", "funcao", "aceite_lgpd"];
+
+function Campo({ nome, rotulo, tipo = "text", valores, erros, dica, foco, ...resto }: CampoProps) {
   const erro = erros[nome];
   const descricoes = [dica && `${nome}-dica`, erro && `${nome}-erro`].filter(Boolean).join(" ");
   return (
@@ -31,6 +35,7 @@ function Campo({ nome, rotulo, tipo = "text", valores, erros, dica, ...resto }: 
         required
         aria-invalid={erro ? "true" : undefined}
         aria-describedby={descricoes || undefined}
+        autofocus={foco === nome || undefined}
         {...resto}
       />
       {dica && (
@@ -49,11 +54,13 @@ function Campo({ nome, rotulo, tipo = "text", valores, erros, dica, ...resto }: 
 
 export function FormInscricao({ acao, valores = {}, erros = {}, aviso }: Props) {
   const temErros = Object.keys(erros).length > 0;
-  const comum = { valores, erros };
+  const foco = ORDEM_CAMPOS.find((c) => erros[c]);
+  const comum = { valores, erros, foco };
   return (
     <form method="post" action={acao} class="formulario" novalidate>
       {aviso && (
-        <p class="alerta alerta-erro" role="alert">
+        // Aviso sem campo específico (ex.: CPF já inscrito): recebe o foco.
+        <p class="alerta alerta-erro" role="alert" tabindex={-1} autofocus>
           {aviso}
         </p>
       )}
@@ -62,6 +69,7 @@ export function FormInscricao({ acao, valores = {}, erros = {}, aviso }: Props) 
           Corrija os campos destacados abaixo.
         </p>
       )}
+      <p class="dica">Todos os campos são obrigatórios.</p>
 
       <Campo nome="nome" rotulo="Nome completo" autocomplete="name" maxlength={150} {...comum}
         dica="Como deve aparecer no certificado." />
@@ -83,10 +91,12 @@ export function FormInscricao({ acao, valores = {}, erros = {}, aviso }: Props) 
       <div class={erros.aceite_lgpd ? "campo campo-check com-erro" : "campo campo-check"}>
         <label>
           <input type="checkbox" name="aceite_lgpd" value="sim" required checked={valores.aceite_lgpd === "sim"}
-            aria-describedby={erros.aceite_lgpd ? "aceite_lgpd-erro" : undefined} />{" "}
+            aria-invalid={erros.aceite_lgpd ? "true" : undefined}
+            aria-describedby={erros.aceite_lgpd ? "aceite_lgpd-erro" : undefined}
+            autofocus={foco === "aceite_lgpd" || undefined} />{" "}
           Li e aceito a{" "}
           <a href="/privacidade" target="_blank" rel="noopener">
-            política de privacidade
+            política de privacidade (abre em nova aba)
           </a>
           .
         </label>

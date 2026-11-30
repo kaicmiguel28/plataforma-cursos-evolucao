@@ -25,6 +25,9 @@ export function Layout({ titulo, children, descricao, admin, semIndexacao, scrip
         {scripts?.map((src) => <script src={src} defer></script>)}
       </head>
       <body class={admin ? "admin" : undefined}>
+        <a href="#conteudo" class="pular">
+          Pular para o conteúdo
+        </a>
         <header class="topo">
           <div class="container">
             <a href={admin ? "/admin" : "/"} class="marca">
@@ -32,7 +35,9 @@ export function Layout({ titulo, children, descricao, admin, semIndexacao, scrip
             </a>
           </div>
         </header>
-        <main class="container">{children}</main>
+        <main id="conteudo" class="container" tabindex={-1}>
+          {children}
+        </main>
         <footer class="rodape">
           <div class="container">
             <a href="/privacidade">Política de privacidade</a>

@@ -3,11 +3,11 @@ import { unzipSync, strFromU8 } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
+import { ACESSO } from "./acesso-teste";
 import { filtrarInscricoes, listarInscricoes } from "../src/db/relacoes";
 import { criarCurso, inserirInscricao, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
-const ACESSO = { "Cf-Access-Jwt-Assertion": "x" };
 
 function get(path: string) {
   return app.request(path, { headers: ACESSO }, env);

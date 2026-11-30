@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { atualizarCurso, buscarCursoPorId, criarCurso, listarTodosCursos, slugEmUso } from "../db/cursos";
 import { definirLiberacao, emitirPendentes, salvarConclusoes, situacaoCertificados } from "../db/certificados";
 import { buscarRelacao, filtrarInscricoes, gerarRelacao, listarInscricoes, listarRelacoes } from "../db/relacoes";
+import { validarTokenAcesso } from "../lib/acesso";
 import { agoraIso } from "../lib/datas";
 import { nomeArquivo } from "../lib/exportar/colunas";
 import { gerarCsv } from "../lib/exportar/csv";
@@ -18,17 +19,21 @@ import { PaginaErro } from "../views/Paginas";
  * Proteção do painel.
  *
  * Em produção o Cloudflare Access fica na frente de /admin e só deixa passar
- * quem fez login; ele adiciona o cabeçalho Cf-Access-Jwt-Assertion. Este
- * middleware é uma segunda barreira: sem esse cabeçalho, recusa. Assim, se o
- * Access for removido ou mal configurado, o painel fica fechado, não aberto.
- *
- * TODO (Fase 5, antes de publicar): validar a assinatura do JWT do Access
- * (JWKS do time + AUD da aplicação) em vez de só checar a presença.
+ * quem fez login. Este middleware é uma segunda barreira: valida a
+ * assinatura do token do Access (ver lib/acesso.ts). Sem token válido, ou com
+ * o Access não configurado, o painel fica fechado — nunca aberto.
+ * Em desenvolvimento local (AMBIENTE=desenvolvimento) a checagem é pulada.
  */
 const exigirAcesso = createMiddleware<AppEnv>(async (c, next) => {
-  const dev = c.env.AMBIENTE === "desenvolvimento";
-  if (!dev && !c.req.header("Cf-Access-Jwt-Assertion")) {
-    return c.html(<PaginaErro titulo="Acesso negado" mensagem="Você não tem permissão para acessar esta página." />, 403);
+  if (c.env.AMBIENTE !== "desenvolvimento") {
+    const r = await validarTokenAcesso(c.req.header("Cf-Access-Jwt-Assertion"), {
+      teamDomain: c.env.ACCESS_TEAM_DOMAIN,
+      aud: c.env.ACCESS_AUD,
+    });
+    if (!r.ok) {
+      console.warn(`Acesso ao painel recusado: ${r.motivo}`);
+      return c.html(<PaginaErro titulo="Acesso negado" mensagem="Você não tem permissão para acessar esta página." />, 403);
+    }
   }
   await next();
   c.header("Cache-Control", "no-store");

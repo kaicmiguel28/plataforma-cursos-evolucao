@@ -9,7 +9,13 @@ export default defineConfig(async () => {
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
           // Testes rodam como produção por padrão (admin fechado sem Access).
-          bindings: { TEST_MIGRATIONS: migrations, AMBIENTE: "producao" },
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            AMBIENTE: "producao",
+            // Mesmos valores de test/acesso-teste.ts.
+            ACCESS_TEAM_DOMAIN: "https://equipe-teste.cloudflareaccess.com",
+            ACCESS_AUD: "aud-teste",
+          },
         },
       }),
     ],

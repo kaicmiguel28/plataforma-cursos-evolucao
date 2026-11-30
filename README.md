@@ -39,7 +39,80 @@ public/          CSS e JS estáticos
 src/index.tsx    app Hono, middlewares de segurança, páginas de erro
 src/rotas/       rotas públicas e do /admin
 src/views/       páginas em JSX renderizadas no servidor
-src/lib/         CPF, datas (fuso America/Fortaleza), validação
+src/lib/         CPF, datas (fuso America/Fortaleza), validação, PDFs, Access, limite de tentativas
 src/db/          consultas ao D1
 test/            testes unitários e de integração
 ```
+
+## Publicação (somente quando o cliente autorizar)
+
+Tudo fica na conta Cloudflare **do cliente**, com o desenvolvedor como administrador.
+
+### Antes de começar
+
+- [ ] Autorização do cliente para publicar
+- [ ] Domínio registrado (registro.br) e com os nameservers apontando para a Cloudflare
+- [ ] Textos em `src/config.ts` preenchidos (instituição, assinaturas, dados da política de
+      privacidade) e `PRIVACIDADE.provisoria` trocado para `false`
+- [ ] Modelo do certificado ajustado com o material do cliente (`src/lib/certificado-pdf.ts`)
+- [ ] `npm test` e `npm run typecheck` passando
+
+### 1. Banco de dados
+
+```sh
+npx wrangler login                          # entrar na conta do cliente
+npx wrangler d1 create plataforma-cursos    # copie o database_id para o wrangler.jsonc
+npx wrangler d1 migrations apply DB --remote
+```
+
+Não rode o `seeds/dev.sql` em produção: os cursos reais são cadastrados pelo painel.
+
+### 2. Domínio
+
+No `wrangler.jsonc`, adicione a rota do domínio:
+
+```jsonc
+"routes": [{ "pattern": "seudominio.com.br", "custom_domain": true }]
+```
+
+`workers_dev` e `preview_urls` continuam `false`, para que o site só exista no domínio (onde o
+Access protege o painel).
+
+### 3. Cloudflare Access no /admin
+
+1. Painel Cloudflare → **Zero Trust** → escolha o nome da equipe (ex.: `minhaequipe`).
+2. **Access → Applications → Add an application → Self-hosted**:
+   - domínio `seudominio.com.br`, caminho `admin` (cobre `/admin` e tudo abaixo);
+   - política **Allow** com o e-mail do desenvolvedor (login por código enviado ao e-mail).
+3. Copie a **Application Audience (AUD) Tag** da aplicação.
+4. Preencha no `wrangler.jsonc`:
+   - `ACCESS_TEAM_DOMAIN`: `https://minhaequipe.cloudflareaccess.com`
+   - `ACCESS_AUD`: a AUD Tag copiada
+
+Sem esses dois valores o painel responde 403 para todos (falha segura).
+
+### 4. Publicar
+
+```sh
+npm run types && npm run typecheck && npm test
+npx wrangler deploy
+```
+
+### 5. Conferir depois de publicar
+
+- [ ] `https://seudominio.com.br/admin` pede login do Access; depois do login, o painel abre
+- [ ] Sem login (aba anônima), `/admin` não mostra nada
+- [ ] Página de um curso abre no celular e a inscrição funciona
+- [ ] `/privacidade` sem o aviso de texto provisório
+- [ ] `https://seudominio.com.br/robots.txt` bloqueia `/admin` e `/validar`
+
+### Backup
+
+O D1 guarda o histórico recente (Time Travel) e permite restaurar a um ponto anterior. Para uma
+cópia completa em arquivo:
+
+```sh
+npx wrangler d1 export DB --remote --output backup-AAAA-MM-DD.sql
+```
+
+Faça uma cópia ao fim de cada período de inscrições e depois de gerar cada relação oficial.

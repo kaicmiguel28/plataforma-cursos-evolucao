@@ -447,3 +447,44 @@ h2 {
 .suave {
   color: var(--cor-suave);
 }
+
+/* Fase 5: acessibilidade */
+.pular {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 10;
+  padding: 0.5rem 0.9rem;
+  background: #fff;
+  color: var(--cor-primaria);
+  border: 2px solid var(--cor-primaria);
+  border-radius: var(--raio);
+  font-weight: 600;
+}
+.pular:focus {
+  top: 0.5rem;
+}
+main:focus {
+  outline: none;
+}
+a:focus-visible,
+button:focus-visible,
+.botao:focus-visible,
+input[type="checkbox"]:focus-visible {
+  outline: 3px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+.topo a:focus-visible {
+  outline-color: #fff;
+}
+.texto {
+  max-width: 68ch;
+}
+.texto li {
+  margin-bottom: 0.4rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}

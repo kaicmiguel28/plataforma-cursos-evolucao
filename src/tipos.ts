@@ -2,6 +2,12 @@ export type Bindings = {
   DB: D1Database;
   /** "desenvolvimento" libera o /admin sem Cloudflare Access. Qualquer outro valor = produção. */
   AMBIENTE?: string;
+  /** Cloudflare Access: https://<equipe>.cloudflareaccess.com */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** Cloudflare Access: Application Audience (AUD) Tag do /admin. */
+  ACCESS_AUD?: string;
+  /** Limitador de requisições dos formulários públicos (ver lib/limite.ts). */
+  LIMITE_PUBLICO?: RateLimit;
 };
 
 export type AppEnv = { Bindings: Bindings };
