@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { buscarCursoAtivoPorSlug, estadoInscricoes, listarCursosAtivos } from "../db/cursos";
 import { buscarCertificadoPorCodigo, certificadoDoCursista } from "../db/certificados";
 import { cpfJaInscrito, inscrever } from "../db/inscricoes";
+import { buscarMunicipioPorSlug, listarMunicipiosComCursosAtivos, logoEmUso } from "../db/municipios";
+import { buscarArquivo, RE_CHAVE } from "../lib/arquivos";
 import { gerarCertificadoPdf } from "../lib/certificado-pdf";
 import { formatarCodigo, normalizarCodigo } from "../lib/codigo";
 import { cpfValido, normalizarCpf } from "../lib/cpf";
@@ -19,11 +21,36 @@ export const publico = new Hono<AppEnv>();
 const CAMPOS_FORM = ["nome", "cpf", "email", "whatsapp", "escola", "funcao", "aceite_lgpd"] as const;
 
 publico.get("/", async (c) => {
-  const cursos = await listarCursosAtivos(c.env.DB);
-  return c.html(<PaginaInicial cursos={cursos} agora={agoraIso()} />);
+  const db = c.env.DB;
+  const slug = (c.req.query("municipio") ?? "").slice(0, 80);
+  const municipioAtual = slug ? await buscarMunicipioPorSlug(db, slug) : null;
+  // Município inexistente no filtro: mostra todos os cursos.
+  const [cursos, municipios] = await Promise.all([
+    listarCursosAtivos(db, municipioAtual?.slug),
+    listarMunicipiosComCursosAtivos(db),
+  ]);
+  return c.html(
+    <PaginaInicial cursos={cursos} agora={agoraIso()} municipios={municipios} municipioAtual={municipioAtual} />,
+  );
 });
 
 publico.get("/privacidade", (c) => c.html(<PaginaPrivacidade />));
+
+/**
+ * Imagens públicas (hoje: logos de prefeituras). Assinaturas NÃO são
+ * servidas aqui: só aparecem no painel e dentro do PDF do certificado.
+ * O nome do arquivo é o hash do conteúdo, então o cache pode ser eterno.
+ */
+publico.get("/arquivos/:chave", async (c) => {
+  const chave = c.req.param("chave");
+  if (!RE_CHAVE.test(chave) || !(await logoEmUso(c.env.DB, chave))) return c.notFound();
+  const arquivo = await buscarArquivo(c.env.DB, chave);
+  if (!arquivo) return c.notFound();
+  return c.body(arquivo.dados as Uint8Array<ArrayBuffer>, 200, {
+    "Content-Type": arquivo.tipo,
+    "Cache-Control": "public, max-age=31536000, immutable",
+  });
+});
 
 publico.get("/curso/:slug", async (c) => {
   const curso = await buscarCursoAtivoPorSlug(c.env.DB, c.req.param("slug"));

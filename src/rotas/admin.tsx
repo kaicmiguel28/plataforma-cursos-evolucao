@@ -1,17 +1,20 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import { atualizarCurso, buscarCursoPorId, criarCurso, listarTodosCursos, slugEmUso } from "../db/cursos";
+import { atualizarCurso, buscarCursoPorId, criarCurso, listarTodosCursos, slugEmUso, type CursoComTotal } from "../db/cursos";
+import { buscarMunicipio, listarMunicipios } from "../db/municipios";
 import { definirLiberacao, emitirPendentes, salvarConclusoes, situacaoCertificados } from "../db/certificados";
 import { buscarRelacao, filtrarInscricoes, gerarRelacao, listarInscricoes, listarRelacoes } from "../db/relacoes";
 import { validarTokenAcesso } from "../lib/acesso";
+import { buscarArquivo, RE_CHAVE } from "../lib/arquivos";
+import { municipiosAdmin } from "./municipios";
 import { agoraIso } from "../lib/datas";
 import { nomeArquivo } from "../lib/exportar/colunas";
 import { gerarCsv } from "../lib/exportar/csv";
 import { gerarPdf } from "../lib/exportar/pdf";
 import { gerarXlsx } from "../lib/exportar/xlsx";
 import { PaginaInscritos } from "../views/admin/Inscritos";
-import { textoLongo, texto, validarCurso } from "../lib/validacao";
-import type { AppEnv } from "../tipos";
+import { textoLongo, texto, validarCurso, type CampoCurso, type Erros } from "../lib/validacao";
+import type { AppEnv, Municipio } from "../tipos";
 import { FormCurso, ListaCursos, VALORES_CURSO_NOVO, regraAntigaDo, valoresDoCurso } from "../views/admin/Admin";
 import { PaginaErro } from "../views/Paginas";
 
@@ -42,12 +45,24 @@ const exigirAcesso = createMiddleware<AppEnv>(async (c, next) => {
 
 export const admin = new Hono<AppEnv>();
 admin.use("*", exigirAcesso);
+admin.route("/municipios", municipiosAdmin);
+
+// Imagens guardadas (logos e assinaturas), só para o painel.
+admin.get("/arquivos/:chave", async (c) => {
+  const chave = c.req.param("chave");
+  const arquivo = RE_CHAVE.test(chave) ? await buscarArquivo(c.env.DB, chave) : null;
+  if (!arquivo) return c.notFound();
+  return c.body(arquivo.dados as Uint8Array<ArrayBuffer>, 200, {
+    "Content-Type": arquivo.tipo,
+    "Cache-Control": "private, max-age=3600",
+  });
+});
 
 const CAMPOS = [
   "slug",
   "titulo",
   "carga_horaria",
-  "municipio",
+  "municipio_id",
   "inicio_inscricoes",
   "fim_inscricoes",
   "data_inicio_curso",
@@ -74,54 +89,76 @@ admin.get("/", async (c) => {
   return c.html(<ListaCursos cursos={cursos} agora={agoraIso()} aviso={aviso} />);
 });
 
-admin.get("/cursos/novo", (c) =>
-  c.html(<FormCurso titulo="Novo curso" acao="/admin/cursos" valores={VALORES_CURSO_NOVO} />),
+admin.get("/cursos/novo", async (c) =>
+  c.html(
+    <FormCurso
+      titulo="Novo curso"
+      acao="/admin/cursos"
+      valores={VALORES_CURSO_NOVO}
+      municipios={await listarMunicipios(c.env.DB)}
+    />,
+  ),
 );
 
-admin.post("/cursos", async (c) => {
+/** Valida e grava o formulário de curso (novo ou edição). */
+async function salvarCursoDoForm(c: Context<AppEnv>, curso?: CursoComTotal) {
+  const db = c.env.DB;
   const form = await c.req.parseBody();
   const valores = valoresDoForm(form);
   const r = validarCurso(form);
-  if (r.ok && (await slugEmUso(c.env.DB, r.dados.slug))) {
+  const erros: Erros<CampoCurso> = r.ok ? {} : { ...r.erros };
+
+  let municipio: Municipio | null = null;
+  if (r.ok) {
+    municipio = await buscarMunicipio(db, r.dados.municipio_id);
+    if (!municipio) erros.municipio_id = "Município não encontrado.";
+    if (await slugEmUso(db, r.dados.slug, curso?.id)) erros.slug = "Já existe um curso com este endereço.";
+  }
+
+  if (!r.ok || !municipio || Object.keys(erros).length > 0) {
     return c.html(
-      <FormCurso titulo="Novo curso" acao="/admin/cursos" valores={valores} erros={{ slug: "Já existe um curso com este endereço." }} />,
+      <FormCurso
+        titulo={curso ? "Editar curso" : "Novo curso"}
+        acao={curso ? `/admin/cursos/${curso.id}` : "/admin/cursos"}
+        regraAntiga={curso && regraAntigaDo(curso)}
+        valores={valores}
+        erros={erros}
+        municipios={await listarMunicipios(db)}
+      />,
       422,
     );
   }
-  if (!r.ok) {
-    return c.html(<FormCurso titulo="Novo curso" acao="/admin/cursos" valores={valores} erros={r.erros} />, 422);
+
+  const dados = { ...r.dados, municipio: municipio.nome };
+  if (curso) {
+    await atualizarCurso(db, curso.id, dados);
+    return c.redirect("/admin?ok=salvo", 303);
   }
-  await criarCurso(c.env.DB, r.dados);
+  await criarCurso(db, dados);
   return c.redirect("/admin?ok=criado", 303);
-});
+}
+
+admin.post("/cursos", (c) => salvarCursoDoForm(c));
 
 admin.get("/cursos/:id{[0-9]+}/editar", async (c) => {
   const id = Number(c.req.param("id"));
   const curso = await buscarCursoPorId(c.env.DB, id);
   if (!curso) return c.notFound();
-  return c.html(<FormCurso titulo="Editar curso" acao={`/admin/cursos/${id}`} valores={valoresDoCurso(curso)} regraAntiga={regraAntigaDo(curso)} />);
+  return c.html(
+    <FormCurso
+      titulo="Editar curso"
+      acao={`/admin/cursos/${id}`}
+      valores={valoresDoCurso(curso)}
+      regraAntiga={regraAntigaDo(curso)}
+      municipios={await listarMunicipios(c.env.DB)}
+    />,
+  );
 });
 
 admin.post("/cursos/:id{[0-9]+}", async (c) => {
-  const id = Number(c.req.param("id"));
-  const curso = await buscarCursoPorId(c.env.DB, id);
+  const curso = await buscarCursoPorId(c.env.DB, Number(c.req.param("id")));
   if (!curso) return c.notFound();
-
-  const form = await c.req.parseBody();
-  const valores = valoresDoForm(form);
-  const acao = `/admin/cursos/${id}`;
-  const r = validarCurso(form);
-  if (r.ok && (await slugEmUso(c.env.DB, r.dados.slug, id))) {
-    return c.html(
-      <FormCurso titulo="Editar curso" acao={acao} regraAntiga={regraAntigaDo(curso)} valores={valores} erros={{ slug: "Já existe um curso com este endereço." }} />,
-      422,
-    );
-  }
-  if (!r.ok) {
-    return c.html(<FormCurso titulo="Editar curso" acao={acao} regraAntiga={regraAntigaDo(curso)} valores={valores} erros={r.erros} />, 422);
-  }
-  await atualizarCurso(c.env.DB, id, r.dados);
-  return c.redirect("/admin?ok=salvo", 303);
+  return salvarCursoDoForm(c, curso);
 });
 
 // ---------------------------------------------------------------------------

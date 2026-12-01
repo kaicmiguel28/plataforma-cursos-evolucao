@@ -38,7 +38,9 @@ export type Curso = {
   descricao: string;
   programacao: string;
   carga_horaria: number;
+  /** Texto antigo; o nome atual vem de municipios (ver db/cursos.ts). */
   municipio: string;
+  municipio_id: number | null;
   inicio_inscricoes: string;
   fim_inscricoes: string;
   data_inicio_curso: string | null;
@@ -52,6 +54,19 @@ export type Curso = {
   atualizado_em: string;
   /** NULL = certificados ainda não liberados pelo admin. */
   certificados_liberados_em: string | null;
+};
+
+export type Municipio = {
+  id: number;
+  slug: string;
+  nome: string;
+  uf: string;
+  secretario_nome: string | null;
+  secretario_cargo: string;
+  logo_chave: string | null;
+  assinatura_chave: string | null;
+  criado_em: string;
+  atualizado_em: string;
 };
 
 export type Certificado = {

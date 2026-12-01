@@ -14,6 +14,7 @@ export async function limparBanco(): Promise<void> {
     env.DB.prepare("DELETE FROM avaliacoes"),
     env.DB.prepare("DELETE FROM inscricoes"),
     env.DB.prepare("DELETE FROM cursos"),
+    env.DB.prepare("DELETE FROM municipios"),
     env.DB.prepare(
       `CREATE TRIGGER relacoes_sem_delete BEFORE DELETE ON relacoes
        BEGIN SELECT RAISE(ABORT, 'relação congelada não pode ser excluída'); END`,
@@ -27,6 +28,15 @@ export function isoEmDias(dias: number): string {
   return new Date(Date.now() + dias * DIA).toISOString();
 }
 
+/** Cria (se não existir) e devolve o id de um município de teste. */
+export async function garantirMunicipio(nome = "Município Teste", slug = "municipio-teste"): Promise<number> {
+  await env.DB.prepare("INSERT INTO municipios (slug, nome) VALUES (?, ?) ON CONFLICT (slug) DO NOTHING")
+    .bind(slug, nome)
+    .run();
+  const r = await env.DB.prepare("SELECT id FROM municipios WHERE slug = ?").bind(slug).first<{ id: number }>();
+  return r!.id;
+}
+
 export async function criarCurso(opcoes: {
   slug: string;
   inicio?: number;
@@ -35,12 +45,13 @@ export async function criarCurso(opcoes: {
   ativo?: number;
 }): Promise<number> {
   const r = await env.DB.prepare(
-    `INSERT INTO cursos (slug, titulo, carga_horaria, municipio, inicio_inscricoes, fim_inscricoes, vagas, ativo)
-     VALUES (?, ?, 40, 'Município Teste', ?, ?, ?, ?) RETURNING id`,
+    `INSERT INTO cursos (slug, titulo, carga_horaria, municipio, municipio_id, inicio_inscricoes, fim_inscricoes, vagas, ativo)
+     VALUES (?, ?, 40, 'Município Teste', ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(
       opcoes.slug,
       `Curso ${opcoes.slug}`,
+      await garantirMunicipio(),
       isoEmDias(opcoes.inicio ?? -1),
       isoEmDias(opcoes.fim ?? 10),
       opcoes.vagas ?? null,

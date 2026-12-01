@@ -1,5 +1,6 @@
 import { cpfValido, normalizarCpf } from "./cpf";
 import { dataValida, localParaUtcIso } from "./datas";
+import { gerarSlug } from "./texto";
 import { REGRA_PADRAO, type RegraCertificado } from "../tipos";
 
 export type Erros<C extends string> = Partial<Record<C, string>>;
@@ -102,7 +103,7 @@ export type CampoCurso =
   | "descricao"
   | "programacao"
   | "carga_horaria"
-  | "municipio"
+  | "municipio_id"
   | "inicio_inscricoes"
   | "fim_inscricoes"
   | "data_inicio_curso"
@@ -115,6 +116,8 @@ export type DadosCurso = {
   descricao: string;
   programacao: string;
   carga_horaria: number;
+  municipio_id: number;
+  /** Nome do município, copiado para a coluna antiga cursos.municipio. */
   municipio: string;
   inicio_inscricoes: string;
   fim_inscricoes: string;
@@ -134,7 +137,10 @@ function inteiroPositivo(valor: string): number | null {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
-export function validarCurso(form: Form): Resultado<DadosCurso, CampoCurso> {
+/** Dados do formulário; o nome do município é preenchido pela rota. */
+export type DadosCursoForm = Omit<DadosCurso, "municipio">;
+
+export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> {
   const erros: Erros<CampoCurso> = {};
 
   const slug = texto(form, "slug").toLowerCase();
@@ -155,9 +161,8 @@ export function validarCurso(form: Form): Resultado<DadosCurso, CampoCurso> {
   const carga = inteiroPositivo(texto(form, "carga_horaria"));
   if (carga === null || carga > 10000) erros.carga_horaria = "Informe a carga horária em horas (número inteiro).";
 
-  const municipio = texto(form, "municipio");
-  if (!municipio) erros.municipio = "Informe o município.";
-  else if (municipio.length > 120) erros.municipio = "Máximo de 120 caracteres.";
+  const municipioId = inteiroPositivo(texto(form, "municipio_id"));
+  if (municipioId === null) erros.municipio_id = "Escolha o município.";
 
   const inicio = localParaUtcIso(texto(form, "inicio_inscricoes"));
   if (!inicio) erros.inicio_inscricoes = "Informe data e hora de abertura.";
@@ -187,7 +192,7 @@ export function validarCurso(form: Form): Resultado<DadosCurso, CampoCurso> {
       descricao,
       programacao,
       carga_horaria: carga!,
-      municipio,
+      municipio_id: municipioId!,
       inicio_inscricoes: inicio!,
       fim_inscricoes: fim!,
       data_inicio_curso: dataInicio,
@@ -197,5 +202,58 @@ export function validarCurso(form: Form): Resultado<DadosCurso, CampoCurso> {
       regra_certificado: REGRA_PADRAO,
       ativo,
     },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Cadastro de município (admin)
+// ---------------------------------------------------------------------------
+
+export type CampoMunicipio =
+  | "nome"
+  | "uf"
+  | "slug"
+  | "secretario_nome"
+  | "secretario_cargo"
+  | "logo"
+  | "assinatura";
+
+export type DadosMunicipioForm = {
+  slug: string;
+  nome: string;
+  uf: string;
+  secretario_nome: string | null;
+  secretario_cargo: string;
+};
+
+export const CARGO_SECRETARIO_PADRAO = "Secretário(a) Municipal de Educação";
+
+/** Valida os campos de texto (os arquivos são validados à parte). */
+export function validarMunicipio(form: Form): Resultado<DadosMunicipioForm, CampoMunicipio> {
+  const erros: Erros<CampoMunicipio> = {};
+
+  const nome = texto(form, "nome");
+  if (!nome) erros.nome = "Informe o nome do município.";
+  else if (nome.length > 120) erros.nome = "Máximo de 120 caracteres.";
+
+  const uf = (texto(form, "uf") || "PB").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(uf)) erros.uf = "Use a sigla do estado com 2 letras (ex.: PB).";
+
+  // Endereço em branco: gerado a partir do nome.
+  const slug = (texto(form, "slug") || gerarSlug(nome)).toLowerCase();
+  if (!slug) erros.slug = "Informe o endereço (slug).";
+  else if (slug.length > 80 || !RE_SLUG.test(slug))
+    erros.slug = "Use só letras minúsculas sem acento, números e hífens (ex.: mae-dagua).";
+
+  const secretarioNome = texto(form, "secretario_nome") || null;
+  if (secretarioNome && secretarioNome.length > 150) erros.secretario_nome = "Máximo de 150 caracteres.";
+
+  const secretarioCargo = texto(form, "secretario_cargo") || CARGO_SECRETARIO_PADRAO;
+  if (secretarioCargo.length > 150) erros.secretario_cargo = "Máximo de 150 caracteres.";
+
+  if (Object.keys(erros).length > 0) return { ok: false, erros };
+  return {
+    ok: true,
+    dados: { slug, nome, uf, secretario_nome: secretarioNome, secretario_cargo: secretarioCargo },
   };
 }

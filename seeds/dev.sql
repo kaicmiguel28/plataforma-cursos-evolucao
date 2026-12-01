@@ -1,9 +1,17 @@
 -- Dados de exemplo para desenvolvimento local (NÃO usar em produção).
 -- Datas relativas a "agora" para que sempre haja um curso de cada estado.
 
+DELETE FROM certificados;
+DELETE FROM conclusoes;
+DELETE FROM avaliacoes;
 DELETE FROM inscricoes;
 DELETE FROM cursos;
-DELETE FROM sqlite_sequence WHERE name IN ('cursos', 'inscricoes');
+DELETE FROM municipios;
+DELETE FROM sqlite_sequence WHERE name IN ('cursos', 'inscricoes', 'municipios', 'certificados');
+
+INSERT INTO municipios (slug, nome, uf, secretario_nome) VALUES
+  ('gurjao', 'Gurjão', 'PB', 'Maria Exemplo da Silva'),
+  ('mae-dagua', 'Mãe d''Água', 'PB', NULL);
 
 INSERT INTO cursos (slug, titulo, descricao, programacao, carga_horaria, municipio,
                     inicio_inscricoes, fim_inscricoes, data_inicio_curso, data_fim_curso,
@@ -17,7 +25,7 @@ VALUES
    'Módulo 2 — Consciência fonológica na prática' || char(10) ||
    'Módulo 3 — Leitura e produção de textos' || char(10) ||
    'Módulo 4 — Avaliação da aprendizagem',
-   40, 'Município Exemplo',
+   40, 'Gurjão',
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day'),
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+30 days'),
    date('now', '+35 days'), date('now', '+65 days'),
@@ -27,7 +35,7 @@ VALUES
    'Gestão Escolar Democrática',
    'Formação para gestores escolares.',
    'Módulo 1 — Projeto político-pedagógico' || char(10) || 'Módulo 2 — Conselho escolar',
-   20, 'Outro Município',
+   20, 'Mãe d''Água',
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+10 days'),
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+40 days'),
    NULL, NULL,
@@ -37,7 +45,7 @@ VALUES
    'Educação Inclusiva',
    'Inscrições já encerradas (exemplo).',
    '',
-   30, 'Município Exemplo',
+   30, 'Gurjão',
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-40 days'),
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-10 days'),
    date('now', '-5 days'), date('now', '+20 days'),
@@ -48,7 +56,7 @@ VALUES
    'Turma com 2 vagas (teste de lotação)',
    'Curso de teste com limite de 2 vagas.',
    '',
-   8, 'Município Exemplo',
+   8, 'Gurjão',
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day'),
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+30 days'),
    NULL, NULL,
@@ -57,3 +65,6 @@ VALUES
 -- Observação: relações oficiais (tabela relacoes) não podem ser apagadas
 -- (trigger de imutabilidade). Se já existir alguma relação, este seed falha
 -- ao apagar os cursos; use "npm run db:resetar" para recriar o banco do zero.
+
+-- Liga os cursos aos municípios pelo nome.
+UPDATE cursos SET municipio_id = (SELECT id FROM municipios WHERE nome = cursos.municipio);

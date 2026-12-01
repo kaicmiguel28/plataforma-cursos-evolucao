@@ -1,28 +1,54 @@
 import type { Curso, EstadoInscricoes } from "../tipos";
 import type { DadosCurso } from "../lib/validacao";
 
-export type CursoComTotal = Curso & { total_inscritos: number };
+/**
+ * Curso com o total de inscritos e os dados do município. O campo
+ * `municipio` traz o nome ATUAL do cadastro de municípios (a coluna de texto
+ * antiga só é usada se o curso ainda não tiver município ligado).
+ */
+export type CursoComTotal = Curso & {
+  total_inscritos: number;
+  municipio_slug: string | null;
+  municipio_uf: string | null;
+};
 
 const SELECT_COM_TOTAL = `
-  SELECT c.*, (SELECT COUNT(*) FROM inscricoes i WHERE i.curso_id = c.id) AS total_inscritos
-  FROM cursos c`;
+  SELECT c.*,
+         (SELECT COUNT(*) FROM inscricoes i WHERE i.curso_id = c.id) AS total_inscritos,
+         m.nome AS municipio_nome, m.slug AS municipio_slug, m.uf AS municipio_uf
+  FROM cursos c LEFT JOIN municipios m ON m.id = c.municipio_id`;
+
+type Linha = CursoComTotal & { municipio_nome: string | null };
+
+function paraCurso(linha: Linha): CursoComTotal {
+  const { municipio_nome, ...curso } = linha;
+  return { ...curso, municipio: municipio_nome ?? curso.municipio };
+}
 
 export async function buscarCursoAtivoPorSlug(db: D1Database, slug: string): Promise<CursoComTotal | null> {
-  return db.prepare(`${SELECT_COM_TOTAL} WHERE c.slug = ? AND c.ativo = 1`).bind(slug).first<CursoComTotal>();
+  const r = await db.prepare(`${SELECT_COM_TOTAL} WHERE c.slug = ? AND c.ativo = 1`).bind(slug).first<Linha>();
+  return r && paraCurso(r);
 }
 
 export async function buscarCursoPorId(db: D1Database, id: number): Promise<CursoComTotal | null> {
-  return db.prepare(`${SELECT_COM_TOTAL} WHERE c.id = ?`).bind(id).first<CursoComTotal>();
+  const r = await db.prepare(`${SELECT_COM_TOTAL} WHERE c.id = ?`).bind(id).first<Linha>();
+  return r && paraCurso(r);
 }
 
-export async function listarCursosAtivos(db: D1Database): Promise<CursoComTotal[]> {
-  const r = await db.prepare(`${SELECT_COM_TOTAL} WHERE c.ativo = 1 ORDER BY c.inicio_inscricoes DESC`).all<CursoComTotal>();
-  return r.results;
+/** Cursos ativos; com `municipioSlug`, só os daquele município. */
+export async function listarCursosAtivos(db: D1Database, municipioSlug?: string): Promise<CursoComTotal[]> {
+  const r = municipioSlug
+    ? await db
+        .prepare(`${SELECT_COM_TOTAL} WHERE c.ativo = 1 AND m.slug = ? ORDER BY c.inicio_inscricoes DESC`)
+        .bind(municipioSlug)
+        .all<Linha>()
+    : await db.prepare(`${SELECT_COM_TOTAL} WHERE c.ativo = 1 ORDER BY c.inicio_inscricoes DESC`).all<Linha>();
+  return r.results.map(paraCurso);
 }
 
 export async function listarTodosCursos(db: D1Database): Promise<CursoComTotal[]> {
-  const r = await db.prepare(`${SELECT_COM_TOTAL} ORDER BY c.inicio_inscricoes DESC`).all<CursoComTotal>();
-  return r.results;
+  const r = await db.prepare(`${SELECT_COM_TOTAL} ORDER BY c.inicio_inscricoes DESC`).all<Linha>();
+  return r.results.map(paraCurso);
 }
 
 export async function slugEmUso(db: D1Database, slug: string, ignorarId?: number): Promise<boolean> {
@@ -39,6 +65,7 @@ const COLUNAS = [
   "descricao",
   "programacao",
   "carga_horaria",
+  "municipio_id",
   "municipio",
   "inicio_inscricoes",
   "fim_inscricoes",

@@ -3,6 +3,15 @@ export function removerAcentos(texto: string): string {
   return texto.normalize("NFD").replace(/\p{M}/gu, "");
 }
 
+/** "Mãe d'Água" → "mae-dagua" (mesma regra da migration 0004). */
+export function gerarSlug(texto: string): string {
+  return removerAcentos(texto)
+    .toLowerCase()
+    .replace(/['’.,()]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 /**
  * As fontes padrão do PDF (Helvetica) só codificam WinAnsi (Latin-1 +
  * alguns símbolos). Acentos do português estão incluídos; para qualquer

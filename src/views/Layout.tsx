@@ -29,10 +29,16 @@ export function Layout({ titulo, children, descricao, admin, semIndexacao, scrip
           Pular para o conteúdo
         </a>
         <header class="topo">
-          <div class="container">
+          <div class="container topo-conteudo">
             <a href={admin ? "/admin" : "/"} class="marca">
               {admin ? `${NOME_SITE} · Painel` : NOME_SITE}
             </a>
+            {admin && (
+              <nav class="menu-painel" aria-label="Painel">
+                <a href="/admin">Cursos</a>
+                <a href="/admin/municipios">Municípios</a>
+              </nav>
+            )}
           </div>
         </header>
         <main id="conteudo" class="container" tabindex={-1}>

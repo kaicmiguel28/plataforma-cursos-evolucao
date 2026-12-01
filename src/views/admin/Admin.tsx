@@ -1,7 +1,7 @@
 import { estadoInscricoes, type CursoComTotal } from "../../db/cursos";
 import { formatarDataHora, utcIsoParaLocal } from "../../lib/datas";
 import type { CampoCurso, Erros } from "../../lib/validacao";
-import { REGRA_PADRAO, ROTULOS_REGRA, type RegraCertificado } from "../../tipos";
+import { REGRA_PADRAO, ROTULOS_REGRA, type Municipio, type RegraCertificado } from "../../tipos";
 import { Layout } from "../Layout";
 
 const ROTULO_ESTADO = {
@@ -87,6 +87,7 @@ type FormCursoProps = {
   erros?: Erros<CampoCurso>;
   /** Curso antigo com regra diferente de "apto": mostra o aviso de conversão. */
   regraAntiga?: RegraCertificado;
+  municipios: Municipio[];
 };
 
 /** Converte um curso do banco para os valores do formulário. */
@@ -97,7 +98,7 @@ export function valoresDoCurso(c: CursoComTotal): Record<string, string> {
     descricao: c.descricao,
     programacao: c.programacao,
     carga_horaria: String(c.carga_horaria),
-    municipio: c.municipio,
+    municipio_id: c.municipio_id === null ? "" : String(c.municipio_id),
     inicio_inscricoes: utcIsoParaLocal(c.inicio_inscricoes),
     fim_inscricoes: utcIsoParaLocal(c.fim_inscricoes),
     data_inicio_curso: c.data_inicio_curso ?? "",
@@ -116,7 +117,7 @@ export function regraAntigaDo(c: CursoComTotal): RegraCertificado | undefined {
   return c.regra_certificado === REGRA_PADRAO ? undefined : c.regra_certificado;
 }
 
-export function FormCurso({ titulo, acao, valores, erros = {}, regraAntiga }: FormCursoProps) {
+export function FormCurso({ titulo, acao, valores, erros = {}, regraAntiga, municipios }: FormCursoProps) {
   const v = (campo: string) => valores[campo] ?? "";
   const Erro = ({ campo }: { campo: CampoCurso }) =>
     erros[campo] ? <small class="erro">{erros[campo]}</small> : null;
@@ -171,10 +172,22 @@ export function FormCurso({ titulo, acao, valores, erros = {}, regraAntiga }: Fo
               <input id="carga_horaria" name="carga_horaria" type="number" min={1} value={v("carga_horaria")} required />
               <Erro campo="carga_horaria" />
             </div>
-            <div class={cls("municipio")}>
-              <label for="municipio">Município</label>
-              <input id="municipio" name="municipio" value={v("municipio")} required maxlength={120} />
-              <Erro campo="municipio" />
+            <div class={cls("municipio_id")}>
+              <label for="municipio_id">Município</label>
+              <select id="municipio_id" name="municipio_id" required>
+                <option value="" selected={v("municipio_id") === ""}>
+                  Escolha…
+                </option>
+                {municipios.map((m) => (
+                  <option value={String(m.id)} selected={v("municipio_id") === String(m.id)}>
+                    {m.nome} – {m.uf}
+                  </option>
+                ))}
+              </select>
+              <small class="dica">
+                Não está na lista? <a href="/admin/municipios/novo">Cadastre o município</a> antes.
+              </small>
+              <Erro campo="municipio_id" />
             </div>
           </div>
         </fieldset>

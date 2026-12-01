@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
 import { ACESSO } from "./acesso-teste";
-import { criarCurso, inserirInscricao, limparBanco } from "./util";
+import { criarCurso, garantirMunicipio, inserirInscricao, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
 
@@ -29,7 +29,7 @@ function formCurso(extra: Record<string, string> = {}) {
     descricao: "",
     programacao: "",
     carga_horaria: "40",
-    municipio: "Gurjão",
+    municipio_id: String(municipioId),
     inicio_inscricoes: "2027-01-10T08:00",
     fim_inscricoes: "2027-01-31T23:59",
     data_inicio_curso: "",
@@ -60,7 +60,12 @@ async function aptos(cursoId: number): Promise<number[]> {
   return r.results.map((x) => x.inscricao_id);
 }
 
-beforeEach(limparBanco);
+let municipioId = 0;
+
+beforeEach(async () => {
+  await limparBanco();
+  municipioId = await garantirMunicipio("Gurjão", "gurjao");
+});
 
 describe("formulário do curso", () => {
   it("não oferece mais regra nem tipo de avaliação", async () => {

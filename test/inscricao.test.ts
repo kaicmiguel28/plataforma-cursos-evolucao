@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
 import { ACESSO } from "./acesso-teste";
-import { criarCurso, limparBanco } from "./util";
+import { criarCurso, garantirMunicipio, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
 function dadosValidos(extra: Record<string, string> = {}): Record<string, string> {
@@ -198,7 +198,7 @@ describe("painel /admin", () => {
       descricao: "Linha 1\nLinha 2",
       programacao: "Módulo 1\nMódulo 2",
       carga_horaria: "40",
-      municipio: "Município X",
+      municipio_id: String(await garantirMunicipio("Município X", "municipio-x")),
       inicio_inscricoes: "2027-01-10T08:00",
       fim_inscricoes: "2027-01-31T23:59",
       data_inicio_curso: "2027-02-05",
@@ -224,6 +224,7 @@ describe("painel /admin", () => {
 
     const curso = await env.DB.prepare("SELECT * FROM cursos WHERE slug = 'curso-novo'").first<Record<string, unknown>>();
     expect(curso).toMatchObject({
+      municipio: "Município X",
       inicio_inscricoes: "2027-01-10T11:00:00.000Z",
       fim_inscricoes: "2027-02-01T02:59:00.000Z",
       vagas: null,

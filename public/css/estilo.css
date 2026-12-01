@@ -234,6 +234,7 @@ h2 {
   align-items: stretch;
 }
 .prefixo span {
+  white-space: nowrap;
   padding: 0.7rem 0.5rem;
   background: var(--cor-fundo);
   border: 1px solid var(--cor-borda);
@@ -518,4 +519,70 @@ input[type="checkbox"]:focus-visible {
 .nao-salvo {
   color: var(--cor-erro);
   font-weight: 600;
+}
+
+/* Ajustes dez/2026 — Etapa 2: municípios */
+.topo-conteudo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.menu-painel {
+  display: flex;
+  gap: 1.25rem;
+}
+.menu-painel a {
+  color: #fff;
+  font-weight: 600;
+}
+.miniatura {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+}
+.previa-arquivo {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.previa-arquivo img {
+  max-width: 220px;
+  max-height: 90px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  padding: 0.25rem;
+}
+.campo input[type="file"] {
+  padding: 0.5rem;
+}
+.campo-uf {
+  max-width: 6rem;
+  text-transform: uppercase;
+}
+.pendencia {
+  color: #92400e;
+  font-weight: 600;
+}
+.ok {
+  color: var(--cor-ok);
+  font-weight: 600;
+}
+.filtro-municipio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-bottom: 1.25rem;
+}
+.filtro-municipio .campo {
+  flex: 1 1 240px;
+  margin-bottom: 0;
 }

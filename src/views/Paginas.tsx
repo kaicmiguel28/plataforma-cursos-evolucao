@@ -1,6 +1,7 @@
 import { NOME_SITE, PRIVACIDADE } from "../config";
 import { estadoInscricoes, type CursoComTotal } from "../db/cursos";
 import { formatarDataHora } from "../lib/datas";
+import type { Municipio } from "../tipos";
 import { Layout } from "./Layout";
 
 const ROTULO_ESTADO = {
@@ -10,10 +11,40 @@ const ROTULO_ESTADO = {
   esgotadas: "Vagas esgotadas",
 } as const;
 
-export function PaginaInicial({ cursos, agora }: { cursos: CursoComTotal[]; agora: string }) {
+type PropsInicial = {
+  cursos: CursoComTotal[];
+  agora: string;
+  municipios: Municipio[];
+  /** Município escolhido no filtro (null = todos). */
+  municipioAtual: Municipio | null;
+};
+
+export function PaginaInicial({ cursos, agora, municipios, municipioAtual }: PropsInicial) {
   return (
     <Layout titulo={NOME_SITE}>
-      <h1>Cursos</h1>
+      <h1>{municipioAtual ? `Cursos em ${municipioAtual.nome}` : "Cursos"}</h1>
+
+      {municipios.length > 1 && (
+        <form method="get" action="/" class="filtro-municipio" role="search">
+          <div class="campo">
+            <label for="municipio">Seu município</label>
+            <select id="municipio" name="municipio">
+              <option value="" selected={!municipioAtual}>
+                Todos os municípios
+              </option>
+              {municipios.map((m) => (
+                <option value={m.slug} selected={municipioAtual?.id === m.id}>
+                  {m.nome} – {m.uf}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button type="submit" class="botao botao-secundario">
+            Ver cursos
+          </button>
+        </form>
+      )}
+
       {cursos.length === 0 && <p>Nenhum curso disponível no momento.</p>}
       <ul class="lista-cursos">
         {cursos.map((curso) => {
