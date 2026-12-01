@@ -105,7 +105,7 @@ publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async
     // Mesma mensagem para "não inscrito" e "não cumpre a regra": não revela
     // se o CPF está inscrito no curso.
     return erro(
-      "Não há certificado disponível para este CPF neste curso. Se você concluiu o curso e acredita que é um erro, entre em contato com a organização.",
+      "Não há certificado disponível para este CPF neste curso. Se você concluiu o curso com aproveitamento e acredita que é um erro, entre em contato com a Evolução.",
       404,
     );
   }

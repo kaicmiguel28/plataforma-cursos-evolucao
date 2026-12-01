@@ -67,8 +67,8 @@ export function PaginaPrivacidade() {
             <strong>Registros automáticos:</strong> data e hora da inscrição e do aceite desta política.
           </li>
           <li>
-            <strong>Durante o curso:</strong> nota da avaliação final e, quando aplicável, a indicação de que você
-            concluiu o curso.
+            <strong>Ao fim do curso:</strong> a indicação de que você está apto a receber o certificado. A
+            avaliação e os demais requisitos são feitos presencialmente, fora do site.
           </li>
         </ul>
         <p>Não coletamos dados sensíveis (como saúde, religião ou origem racial).</p>
@@ -84,11 +84,10 @@ export function PaginaPrivacidade() {
             prestação do serviço contratado — execução de contrato e exercício regular de direitos (art. 7º, V e VI).
           </li>
           <li>
-            Registrar sua avaliação, emitir seu certificado e permitir que terceiros confirmem a autenticidade dele
+            Registrar se você está apto, emitir seu certificado e permitir que terceiros confirmem a autenticidade dele
             — execução do serviço solicitado (art. 7º, V).
           </li>
         </ul>
-        <p>A nota da avaliação fica registrada, mas não aparece no certificado.</p>
 
         <h2>Com quem compartilhamos</h2>
         <ul>

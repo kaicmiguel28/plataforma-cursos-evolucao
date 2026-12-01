@@ -5,7 +5,7 @@ import type { RelacaoResumo } from "../../db/relacoes";
 import { formatarCodigo } from "../../lib/codigo";
 import { formatarCpf } from "../../lib/cpf";
 import { formatarDataHora } from "../../lib/datas";
-import { ROTULOS_REGRA, type Inscricao } from "../../tipos";
+import { REGRA_PADRAO, ROTULOS_REGRA, type Inscricao } from "../../tipos";
 import { Layout } from "../Layout";
 
 type Props = {
@@ -87,26 +87,61 @@ function SecaoRelacoes({ curso, relacoes, estado }: { curso: CursoComTotal; rela
   );
 }
 
-function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situacoes: Map<number, SituacaoCertificado> }) {
+/** Totais do curso inteiro (não dependem da busca). */
+export function contarCertificados(situacoes: Map<number, SituacaoCertificado>) {
   const todas = [...situacoes.values()];
-  const elegiveis = todas.filter((s) => s.elegivel).length;
-  const emitidos = todas.filter((s) => s.codigo_validacao).length;
+  return {
+    inscritos: todas.length,
+    aptos: todas.filter((s) => s.concluinte === 1).length,
+    elegiveis: todas.filter((s) => s.elegivel).length,
+    emitidos: todas.filter((s) => s.codigo_validacao).length,
+  };
+}
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** "32 inscritos · 25 aptos · 3 certificados emitidos" */
+export function textoContador(t: ReturnType<typeof contarCertificados>, regraAptos: boolean): string {
+  const partes = [plural(t.inscritos, "inscrito", "inscritos")];
+  if (regraAptos) partes.push(plural(t.aptos, "apto", "aptos"));
+  partes.push(plural(t.emitidos, "certificado emitido", "certificados emitidos"));
+  return partes.join(" · ");
+}
+
+/** Curso antigo, criado antes da regra única de aptos. */
+function AvisoRegraAntiga({ curso }: { curso: CursoComTotal }) {
+  return (
+    <p class="alerta">
+      Este curso usa a regra antiga “{ROTULOS_REGRA[curso.regra_certificado]}”. Para marcar aptos,{" "}
+      <a href={`/admin/cursos/${curso.id}/editar`}>edite o curso</a> e salve: ele passa a usar a regra de aptos. Os
+      certificados já emitidos continuam válidos.
+    </p>
+  );
+}
+
+function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situacoes: Map<number, SituacaoCertificado> }) {
+  const t = contarCertificados(situacoes);
+  const regraAptos = curso.regra_certificado === REGRA_PADRAO;
   const base = `/admin/cursos/${curso.id}/certificados`;
 
   return (
     <section id="certificados" class="cartao">
       <h2>Certificados</h2>
-      <p>
-        Regra deste curso: <strong>{ROTULOS_REGRA[curso.regra_certificado]}</strong> (altere em{" "}
-        <a href={`/admin/cursos/${curso.id}/editar`}>Editar curso</a>).
-        <br />
-        {elegiveis} {elegiveis === 1 ? "inscrito cumpre" : "inscritos cumprem"} a regra · {emitidos}{" "}
-        {emitidos === 1 ? "certificado emitido" : "certificados emitidos"}.
-      </p>
-      {curso.regra_certificado === "avaliacao_respondida" && (
-        <p class="alerta">
-          A avaliação ainda não está disponível no sistema (Fase 4). Até lá, nenhum inscrito cumpre esta regra.
+      {regraAptos ? (
+        <p>
+          Recebe certificado quem for marcado como <strong>apto</strong> na lista de inscritos abaixo.
+          <br />
+          {plural(t.aptos, "apto", "aptos")} ·{" "}
+          {plural(t.emitidos, "certificado emitido", "certificados emitidos")}.
         </p>
+      ) : (
+        <>
+          <p>
+            {plural(t.elegiveis, "inscrito cumpre", "inscritos cumprem")} a regra ·{" "}
+            {plural(t.emitidos, "certificado emitido", "certificados emitidos")}.
+          </p>
+          <AvisoRegraAntiga curso={curso} />
+        </>
       )}
 
       {curso.certificados_liberados_em ? (
@@ -128,7 +163,7 @@ function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situaco
       ) : (
         <form method="post" action={`${base}/liberar`} class="acao-confirmada">
           <p class="dica">
-            Ao liberar, o sistema emite os certificados de quem cumpre a regra e o download passa a aparecer na
+            Ao liberar, o sistema emite os certificados de quem está apto e o download passa a aparecer na
             página pública do curso. Os dados impressos (nome, curso, carga horária, período) ficam congelados na
             emissão — confira-os antes.
           </p>
@@ -147,10 +182,12 @@ function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situaco
 export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, situacoes, agora, aviso }: Props) {
   const estado = estadoInscricoes(curso, agora);
   const base = `/admin/cursos/${curso.id}`;
-  const marcarConcluintes = curso.regra_certificado === "concluinte_marcado";
+  const marcarAptos = curso.regra_certificado === REGRA_PADRAO;
+  const totais = contarCertificados(situacoes);
+  const liberados = curso.certificados_liberados_em !== null;
 
   return (
-    <Layout titulo={`Inscritos — ${curso.titulo}`} admin>
+    <Layout titulo={`Inscritos — ${curso.titulo}`} admin scripts={marcarAptos ? ["/js/aptos.js"] : undefined}>
       <p>
         <a href="/admin">← Voltar para cursos</a>
       </p>
@@ -176,6 +213,9 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
 
       <section id="inscritos" class="cartao">
         <h2>Inscritos</h2>
+        <p class="contador" id="contador">
+          {textoContador(totais, marcarAptos)}
+        </p>
         <form method="get" action={`${base}/inscritos`} class="busca" role="search">
           <label for="q" class="visualmente-oculto">
             Buscar inscrito
@@ -193,12 +233,32 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
           </p>
         )}
 
+        {!marcarAptos && <AvisoRegraAntiga curso={curso} />}
+
         {inscricoes.length === 0 ? (
           <p>{busca ? "Nenhum inscrito encontrado." : "Nenhuma inscrição ainda."}</p>
         ) : (
-          <form method="post" action={`${base}/conclusoes`}>
+          <form method="post" action={`${base}/aptos`} class="form-aptos">
             {/* Só as inscrições visíveis são atualizadas (a busca não desmarca as demais). */}
             <input type="hidden" name="busca" value={busca} />
+            {marcarAptos && (
+              // Botões de marcar/desmarcar dependem de JS (public/js/aptos.js), que os revela.
+              <div class="acoes-aptos" hidden>
+                <button type="button" class="botao botao-secundario" data-aptos="marcar">
+                  Marcar todos
+                </button>
+                <button type="button" class="botao botao-secundario" data-aptos="desmarcar">
+                  Desmarcar todos
+                </button>
+                {busca && (
+                  <small class="dica">
+                    {inscricoes.length === 1
+                      ? "Afeta só o inscrito da busca."
+                      : `Afeta só os ${inscricoes.length} inscritos da busca.`}
+                  </small>
+                )}
+              </div>
+            )}
             <div class="tabela-rolagem">
               <table class="tabela">
                 <thead>
@@ -210,7 +270,7 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                     <th>Escola</th>
                     <th>Função</th>
                     <th>Inscrição</th>
-                    {marcarConcluintes && <th>Concluinte</th>}
+                    {marcarAptos && <th>Apto ao certificado</th>}
                     <th>Certificado</th>
                   </tr>
                 </thead>
@@ -234,15 +294,15 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                         <td>
                           <small>{formatarDataHora(i.criado_em)}</small>
                         </td>
-                        {marcarConcluintes && (
+                        {marcarAptos && (
                           <td class="centro">
                             <input type="hidden" name="ids" value={String(i.id)} />
                             <input
                               type="checkbox"
-                              name="concluinte"
+                              name="apto"
                               value={String(i.id)}
                               checked={s?.concluinte === 1}
-                              aria-label={`${i.nome} concluiu o curso`}
+                              aria-label={`${i.nome} está apto ao certificado`}
                             />
                           </td>
                         )}
@@ -251,8 +311,8 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                             <a href={`/validar/${formatarCodigo(s.codigo_validacao)}`} target="_blank" rel="noopener">
                               <code>{formatarCodigo(s.codigo_validacao)}</code>
                             </a>
-                          ) : s?.elegivel ? (
-                            <small>Cumpre a regra</small>
+                          ) : s?.elegivel && !liberados ? (
+                            <small>Emitido ao liberar</small>
                           ) : (
                             <small class="suave">—</small>
                           )}
@@ -263,11 +323,12 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                 </tbody>
               </table>
             </div>
-            {marcarConcluintes && (
-              <p>
+            {marcarAptos && (
+              <p class="salvar-aptos">
                 <button type="submit" class="botao">
-                  Salvar concluintes
+                  Salvar aptos
                 </button>
+                <span class="nao-salvo" role="status" aria-live="polite"></span>
               </p>
             )}
           </form>

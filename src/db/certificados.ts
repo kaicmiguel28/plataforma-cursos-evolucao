@@ -135,7 +135,8 @@ export async function definirLiberacao(db: D1Database, cursoId: number, liberado
 }
 
 /**
- * Marca/desmarca concluintes. Só mexe nas inscrições listadas em `ids`
+ * Marca/desmarca aptos ao certificado (tabela conclusoes, coluna
+ * concluinte). Só mexe nas inscrições listadas em `ids`
  * (as que estavam visíveis na tela), para a busca não desmarcar as demais.
  */
 export async function salvarConclusoes(

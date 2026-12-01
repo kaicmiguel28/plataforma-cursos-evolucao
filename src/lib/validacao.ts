@@ -1,6 +1,6 @@
 import { cpfValido, normalizarCpf } from "./cpf";
 import { dataValida, localParaUtcIso } from "./datas";
-import { REGRAS_CERTIFICADO, TIPOS_AVALIACAO, type RegraCertificado, type TipoAvaliacao } from "../tipos";
+import { REGRA_PADRAO, type RegraCertificado } from "../tipos";
 
 export type Erros<C extends string> = Partial<Record<C, string>>;
 
@@ -107,9 +107,7 @@ export type CampoCurso =
   | "fim_inscricoes"
   | "data_inicio_curso"
   | "data_fim_curso"
-  | "vagas"
-  | "regra_certificado"
-  | "tipo_avaliacao";
+  | "vagas";
 
 export type DadosCurso = {
   slug: string;
@@ -123,8 +121,8 @@ export type DadosCurso = {
   data_inicio_curso: string | null;
   data_fim_curso: string | null;
   vagas: number | null;
+  /** Sempre REGRA_PADRAO: o formulário não oferece outra regra. */
   regra_certificado: RegraCertificado;
-  tipo_avaliacao: TipoAvaliacao | null;
   ativo: number;
 };
 
@@ -178,13 +176,6 @@ export function validarCurso(form: Form): Resultado<DadosCurso, CampoCurso> {
   const vagas = vagasTexto ? inteiroPositivo(vagasTexto) : null;
   if (vagasTexto && vagas === null) erros.vagas = "Informe um número inteiro maior que zero, ou deixe em branco.";
 
-  const regra = texto(form, "regra_certificado") as RegraCertificado;
-  if (!REGRAS_CERTIFICADO.includes(regra)) erros.regra_certificado = "Escolha uma regra.";
-
-  const tipoTexto = texto(form, "tipo_avaliacao");
-  const tipo = (tipoTexto || null) as TipoAvaliacao | null;
-  if (tipo !== null && !TIPOS_AVALIACAO.includes(tipo)) erros.tipo_avaliacao = "Opção inválida.";
-
   const ativo = texto(form, "ativo") === "1" ? 1 : 0;
 
   if (Object.keys(erros).length > 0) return { ok: false, erros };
@@ -202,8 +193,8 @@ export function validarCurso(form: Form): Resultado<DadosCurso, CampoCurso> {
       data_inicio_curso: dataInicio,
       data_fim_curso: dataFim,
       vagas,
-      regra_certificado: regra,
-      tipo_avaliacao: tipo,
+      // Ignora qualquer regra enviada: cursos novos e editados usam "apto".
+      regra_certificado: REGRA_PADRAO,
       ativo,
     },
   };

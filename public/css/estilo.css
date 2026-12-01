@@ -488,3 +488,34 @@ input[type="checkbox"]:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* Ajustes dez/2026 — Etapa 1: aptos ao certificado */
+.rotulo {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+.contador {
+  font-weight: 600;
+  margin-top: -0.25rem;
+}
+.acoes-aptos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.acoes-aptos[hidden] {
+  display: none;
+}
+.salvar-aptos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.nao-salvo {
+  color: var(--cor-erro);
+  font-weight: 600;
+}

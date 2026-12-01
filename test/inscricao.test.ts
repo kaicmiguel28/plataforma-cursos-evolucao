@@ -228,7 +228,7 @@ describe("painel /admin", () => {
       fim_inscricoes: "2027-02-01T02:59:00.000Z",
       vagas: null,
       regra_certificado: "concluinte_marcado",
-      tipo_avaliacao: "papel",
+      tipo_avaliacao: null, // fora do formulário desde dez/2026
       ativo: 1,
     });
 

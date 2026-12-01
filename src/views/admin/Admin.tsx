@@ -1,7 +1,7 @@
 import { estadoInscricoes, type CursoComTotal } from "../../db/cursos";
 import { formatarDataHora, utcIsoParaLocal } from "../../lib/datas";
 import type { CampoCurso, Erros } from "../../lib/validacao";
-import { REGRAS_CERTIFICADO, ROTULOS_REGRA } from "../../tipos";
+import { REGRA_PADRAO, ROTULOS_REGRA, type RegraCertificado } from "../../tipos";
 import { Layout } from "../Layout";
 
 const ROTULO_ESTADO = {
@@ -85,6 +85,8 @@ type FormCursoProps = {
   acao: string;
   valores: Record<string, string>;
   erros?: Erros<CampoCurso>;
+  /** Curso antigo com regra diferente de "apto": mostra o aviso de conversão. */
+  regraAntiga?: RegraCertificado;
 };
 
 /** Converte um curso do banco para os valores do formulário. */
@@ -101,18 +103,20 @@ export function valoresDoCurso(c: CursoComTotal): Record<string, string> {
     data_inicio_curso: c.data_inicio_curso ?? "",
     data_fim_curso: c.data_fim_curso ?? "",
     vagas: c.vagas === null ? "" : String(c.vagas),
-    regra_certificado: c.regra_certificado,
-    tipo_avaliacao: c.tipo_avaliacao ?? "",
     ativo: c.ativo ? "1" : "",
   };
 }
 
 export const VALORES_CURSO_NOVO: Record<string, string> = {
-  regra_certificado: "todos_inscritos",
   ativo: "1",
 };
 
-export function FormCurso({ titulo, acao, valores, erros = {} }: FormCursoProps) {
+/** Regra antiga a avisar na edição (null quando o curso já usa "apto"). */
+export function regraAntigaDo(c: CursoComTotal): RegraCertificado | undefined {
+  return c.regra_certificado === REGRA_PADRAO ? undefined : c.regra_certificado;
+}
+
+export function FormCurso({ titulo, acao, valores, erros = {}, regraAntiga }: FormCursoProps) {
   const v = (campo: string) => valores[campo] ?? "";
   const Erro = ({ campo }: { campo: CampoCurso }) =>
     erros[campo] ? <small class="erro">{erros[campo]}</small> : null;
@@ -211,31 +215,19 @@ export function FormCurso({ titulo, acao, valores, erros = {} }: FormCursoProps)
             <small class="dica">Em branco = sem limite.</small>
             <Erro campo="vagas" />
           </div>
-          <div class={cls("regra_certificado")}>
-            <label for="regra_certificado">Quem recebe certificado</label>
-            <select id="regra_certificado" name="regra_certificado">
-              {REGRAS_CERTIFICADO.map((r) => (
-                <option value={r} selected={v("regra_certificado") === r}>
-                  {ROTULOS_REGRA[r]}
-                </option>
-              ))}
-            </select>
-            <Erro campo="regra_certificado" />
-          </div>
-          <div class={cls("tipo_avaliacao")}>
-            <label for="tipo_avaliacao">Avaliação</label>
-            <select id="tipo_avaliacao" name="tipo_avaliacao">
-              <option value="" selected={v("tipo_avaliacao") === ""}>
-                Ainda não definida
-              </option>
-              <option value="online" selected={v("tipo_avaliacao") === "online"}>
-                Online (no site)
-              </option>
-              <option value="papel" selected={v("tipo_avaliacao") === "papel"}>
-                Em papel (notas lançadas no painel)
-              </option>
-            </select>
-            <Erro campo="tipo_avaliacao" />
+          <div class="campo">
+            <span class="rotulo">Certificado</span>
+            <p class="dica">
+              Recebe certificado quem for marcado como <strong>apto</strong> na lista de inscritos do curso. A
+              avaliação e os requisitos são feitos fora do site.
+            </p>
+            {regraAntiga && (
+              <p class="alerta">
+                Este curso usa a regra antiga “{ROTULOS_REGRA[regraAntiga]}”. Ao salvar, passa a valer “
+                {ROTULOS_REGRA[REGRA_PADRAO]}”: só quem for marcado como apto poderá baixar o certificado. Os
+                certificados já emitidos continuam válidos.
+              </p>
+            )}
           </div>
           <div class="campo campo-check">
             <label>

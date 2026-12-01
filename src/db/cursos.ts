@@ -46,7 +46,6 @@ const COLUNAS = [
   "data_fim_curso",
   "vagas",
   "regra_certificado",
-  "tipo_avaliacao",
   "ativo",
 ] as const satisfies readonly (keyof DadosCurso)[];
 

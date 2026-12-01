@@ -108,7 +108,7 @@ describe("download pelo cursista", () => {
     expect(await res.text()).toContain("CPF inválido");
   });
 
-  it("regra concluinte_marcado: só quem o admin marcar", async () => {
+  it("regra de aptos: só quem o admin marcar", async () => {
     const id = await criarCurso({ slug: "c5" });
     const ana = await inserirInscricao(id, { nome: "Ana Souza", cpf: "52998224725" });
     const bruno = await inserirInscricao(id, { nome: "Bruno Lima", cpf: "11144477735" });
@@ -117,8 +117,8 @@ describe("download pelo cursista", () => {
     const corpo = new URLSearchParams();
     corpo.append("ids", String(ana));
     corpo.append("ids", String(bruno));
-    corpo.append("concluinte", String(ana));
-    expect((await post(`/admin/cursos/${id}/conclusoes`, corpo, true)).status).toBe(303);
+    corpo.append("apto", String(ana));
+    expect((await post(`/admin/cursos/${id}/aptos`, corpo, true)).status).toBe(303);
 
     await liberar(id);
     // Liberação emite os pendentes de quem cumpre a regra.
@@ -129,8 +129,8 @@ describe("download pelo cursista", () => {
     // Marcar depois da liberação também emite.
     const corpo2 = new URLSearchParams();
     corpo2.append("ids", String(bruno));
-    corpo2.append("concluinte", String(bruno));
-    await post(`/admin/cursos/${id}/conclusoes`, corpo2, true);
+    corpo2.append("apto", String(bruno));
+    await post(`/admin/cursos/${id}/aptos`, corpo2, true);
     expect(await certificadoDe(bruno)).not.toBeNull();
     // A Ana não estava no formulário (busca): continua marcada.
     const ana2 = await env.DB.prepare("SELECT concluinte FROM conclusoes WHERE inscricao_id = ?").bind(ana).first();
@@ -163,10 +163,10 @@ describe("download pelo cursista", () => {
     expect((await app.request(`/validar/${codigo}`, {}, env)).status).toBe(200);
   });
 
-  it("liberar e marcar concluintes exigem acesso ao painel", async () => {
+  it("liberar e marcar aptos exigem acesso ao painel", async () => {
     const id = await criarCurso({ slug: "c8" });
     expect((await post(`/admin/cursos/${id}/certificados/liberar`, "confirmar=sim")).status).toBe(403);
-    expect((await post(`/admin/cursos/${id}/conclusoes`, "ids=1&concluinte=1")).status).toBe(403);
+    expect((await post(`/admin/cursos/${id}/aptos`, "ids=1&apto=1")).status).toBe(403);
   });
 
   it("liberar exige confirmação", async () => {

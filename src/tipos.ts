@@ -15,10 +15,17 @@ export type AppEnv = { Bindings: Bindings };
 export const REGRAS_CERTIFICADO = ["todos_inscritos", "avaliacao_respondida", "concluinte_marcado"] as const;
 export type RegraCertificado = (typeof REGRAS_CERTIFICADO)[number];
 
+/**
+ * Só "concluinte_marcado" (apto marcado pelo admin) é usada em cursos novos:
+ * o certificado diz "concluiu com aproveitamento". As outras continuam
+ * aceitas no banco para não quebrar cursos antigos até serem editados.
+ */
+export const REGRA_PADRAO: RegraCertificado = "concluinte_marcado";
+
 export const ROTULOS_REGRA: Record<RegraCertificado, string> = {
   todos_inscritos: "Todos os inscritos",
   avaliacao_respondida: "Quem respondeu a avaliação",
-  concluinte_marcado: "Quem for marcado como concluinte",
+  concluinte_marcado: "Quem o admin marcar como apto",
 };
 
 export const TIPOS_AVALIACAO = ["online", "papel"] as const;

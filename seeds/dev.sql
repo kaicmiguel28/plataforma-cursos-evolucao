@@ -21,7 +21,7 @@ VALUES
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day'),
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+30 days'),
    date('now', '+35 days'), date('now', '+65 days'),
-   NULL, 'todos_inscritos', NULL, 1),
+   NULL, 'concluinte_marcado', NULL, 1),
 
   ('gestao-escolar',
    'Gestão Escolar Democrática',
@@ -31,7 +31,7 @@ VALUES
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+10 days'),
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+40 days'),
    NULL, NULL,
-   50, 'concluinte_marcado', 'papel', 1),
+   50, 'concluinte_marcado', NULL, 1),
 
   ('educacao-inclusiva',
    'Educação Inclusiva',
@@ -41,7 +41,8 @@ VALUES
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-40 days'),
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-10 days'),
    date('now', '-5 days'), date('now', '+20 days'),
-   NULL, 'avaliacao_respondida', 'online', 1),
+   -- Regra antiga de propósito: exercita o aviso de "regra antiga" no painel.
+   NULL, 'todos_inscritos', NULL, 1),
 
   ('turma-lotada',
    'Turma com 2 vagas (teste de lotação)',
@@ -51,7 +52,7 @@ VALUES
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day'),
    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+30 days'),
    NULL, NULL,
-   2, 'todos_inscritos', NULL, 1);
+   2, 'concluinte_marcado', NULL, 1);
 
 -- Observação: relações oficiais (tabela relacoes) não podem ser apagadas
 -- (trigger de imutabilidade). Se já existir alguma relação, este seed falha

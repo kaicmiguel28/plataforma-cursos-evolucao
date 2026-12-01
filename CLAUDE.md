@@ -27,7 +27,7 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
    validação único e assinaturas/modelo fornecidos pelo cliente.
 6. **Página pública de validação**: `/validar/<codigo>` confirma se o certificado é autêntico.
 7. **Painel administrativo** usado só pelo desenvolvedor (não pelo cliente): cadastrar cursos,
-   ver inscritos, gerar a relação, lançar notas/conclusão e liberar certificados.
+   ver inscritos, gerar a relação, marcar quem está apto ao certificado e liberar certificados.
 
 ## Fora do escopo
 

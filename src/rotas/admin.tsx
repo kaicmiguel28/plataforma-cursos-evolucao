@@ -12,7 +12,7 @@ import { gerarXlsx } from "../lib/exportar/xlsx";
 import { PaginaInscritos } from "../views/admin/Inscritos";
 import { textoLongo, texto, validarCurso } from "../lib/validacao";
 import type { AppEnv } from "../tipos";
-import { FormCurso, ListaCursos, VALORES_CURSO_NOVO, valoresDoCurso } from "../views/admin/Admin";
+import { FormCurso, ListaCursos, VALORES_CURSO_NOVO, regraAntigaDo, valoresDoCurso } from "../views/admin/Admin";
 import { PaginaErro } from "../views/Paginas";
 
 /**
@@ -53,8 +53,6 @@ const CAMPOS = [
   "data_inicio_curso",
   "data_fim_curso",
   "vagas",
-  "regra_certificado",
-  "tipo_avaliacao",
   "ativo",
 ];
 
@@ -101,7 +99,7 @@ admin.get("/cursos/:id{[0-9]+}/editar", async (c) => {
   const id = Number(c.req.param("id"));
   const curso = await buscarCursoPorId(c.env.DB, id);
   if (!curso) return c.notFound();
-  return c.html(<FormCurso titulo="Editar curso" acao={`/admin/cursos/${id}`} valores={valoresDoCurso(curso)} />);
+  return c.html(<FormCurso titulo="Editar curso" acao={`/admin/cursos/${id}`} valores={valoresDoCurso(curso)} regraAntiga={regraAntigaDo(curso)} />);
 });
 
 admin.post("/cursos/:id{[0-9]+}", async (c) => {
@@ -115,12 +113,12 @@ admin.post("/cursos/:id{[0-9]+}", async (c) => {
   const r = validarCurso(form);
   if (r.ok && (await slugEmUso(c.env.DB, r.dados.slug, id))) {
     return c.html(
-      <FormCurso titulo="Editar curso" acao={acao} valores={valores} erros={{ slug: "Já existe um curso com este endereço." }} />,
+      <FormCurso titulo="Editar curso" acao={acao} regraAntiga={regraAntigaDo(curso)} valores={valores} erros={{ slug: "Já existe um curso com este endereço." }} />,
       422,
     );
   }
   if (!r.ok) {
-    return c.html(<FormCurso titulo="Editar curso" acao={acao} valores={valores} erros={r.erros} />, 422);
+    return c.html(<FormCurso titulo="Editar curso" acao={acao} regraAntiga={regraAntigaDo(curso)} valores={valores} erros={r.erros} />, 422);
   }
   await atualizarCurso(c.env.DB, id, r.dados);
   return c.redirect("/admin?ok=salvo", 303);
@@ -132,7 +130,7 @@ admin.post("/cursos/:id{[0-9]+}", async (c) => {
 
 const AVISOS_INSCRITOS: Record<string, string> = {
   relacao: "Relação oficial gerada e congelada. Baixe o PDF ou a planilha abaixo.",
-  concluintes: "Concluintes salvos.",
+  aptos: "Aptos salvos.",
   liberados: "Certificados liberados.",
   suspensos: "Downloads de certificados suspensos.",
 };
@@ -181,7 +179,7 @@ function lista(form: Record<string, string | File | (string | File)[]>, campo: s
   return valores.filter((x): x is string => typeof x === "string");
 }
 
-admin.post("/cursos/:id{[0-9]+}/conclusoes", async (c) => {
+admin.post("/cursos/:id{[0-9]+}/aptos", async (c) => {
   const db = c.env.DB;
   const curso = await buscarCursoPorId(db, Number(c.req.param("id")));
   if (!curso) return c.notFound();
@@ -189,7 +187,7 @@ admin.post("/cursos/:id{[0-9]+}/conclusoes", async (c) => {
   const form = await c.req.parseBody({ all: true });
   const paraNumeros = (xs: string[]) => xs.filter((x) => /^\d+$/.test(x)).map(Number);
   const ids = paraNumeros(lista(form, "ids"));
-  const marcados = new Set(paraNumeros(lista(form, "concluinte")));
+  const marcados = new Set(paraNumeros(lista(form, "apto")));
   await salvarConclusoes(db, curso.id, ids, marcados, agoraIso());
 
   // Com certificados já liberados, quem passou a cumprir a regra já recebe o seu.
@@ -197,7 +195,7 @@ admin.post("/cursos/:id{[0-9]+}/conclusoes", async (c) => {
 
   const busca = texto(form, "busca");
   const q = busca ? `&q=${encodeURIComponent(busca)}` : "";
-  return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=concluintes${q}#inscritos`, 303);
+  return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=aptos${q}#inscritos`, 303);
 });
 
 admin.post("/cursos/:id{[0-9]+}/certificados/:acao{liberar|suspender}", async (c) => {
