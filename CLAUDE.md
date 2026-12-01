@@ -1,7 +1,12 @@
-# Plataforma de inscrições e certificados — [NOME DO CLIENTE]
+# Plataforma de inscrições e certificados — Evolução Consultoria & Assessoria Educacional
 
-Projeto desenvolvido pela KM Info Soluções para um cliente que oferece cursos de formação
-contratados por municípios. Projeto exclusivo deste cliente.
+Projeto desenvolvido pela KM Info Soluções para a Evolução Consultoria & Assessoria Educacional
+(CNPJ 47.918.549/0001-23), que oferece cursos de formação contratados por municípios.
+Projeto exclusivo deste cliente.
+
+> **Trabalho em andamento:** leia `docs/HANDOFF-visual-e-ajustes.md` — decisões de dez/2026
+> (aptidão manual, municípios, módulos, visual imersivo, certificado) e as etapas a executar.
+> Referências visuais em `docs/design/`.
 
 Toda a interface, mensagens de erro e textos do site são em **português do Brasil**.
 
@@ -15,8 +20,9 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 3. **Relação de inscritos**: ao fim do período, gera a lista oficial em PDF (numerada, com
    data/hora de geração) e em planilha (CSV/XLSX). O cliente apresenta essa relação ao
    município como comprovante para receber o pagamento por cursista.
-4. **Avaliação final com nota**: a nota fica registrada, mas **não aparece no certificado**.
-   Ainda não definido se será online (no site) ou em papel (admin lança as notas).
+4. **Aptidão ao certificado**: avaliação e requisitos são feitos **fora do site**; o admin
+   marca manualmente, por curso, quem está apto. Não há avaliação online nem importação de
+   planilha (por enquanto).
 5. **Certificado automático**: PDF com nome, CPF, curso, carga horária, período, código de
    validação único e assinaturas/modelo fornecidos pelo cliente.
 6. **Página pública de validação**: `/validar/<codigo>` confirma se o certificado é autêntico.
@@ -38,10 +44,9 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 - **Vagas**: limite opcional de vagas por curso.
 - **Congelamento**: ao gerar a relação oficial, registrar data/hora e o total de inscritos;
   a relação congelada não muda mesmo se o admin editar algo depois (guardar snapshot).
-- **Regra do certificado configurável por curso** (o cliente ainda não definiu):
-  - `todos_inscritos` — todo inscrito recebe;
-  - `avaliacao_respondida` — recebe quem respondeu a avaliação;
-  - `concluinte_marcado` — recebe quem o admin marcar como concluinte.
+- **Regra do certificado**: só recebe quem o admin marcar como **apto** (`concluinte_marcado`),
+  pois o certificado diz "concluiu com aproveitamento". As regras `todos_inscritos` e
+  `avaliacao_respondida` existem no banco por compatibilidade, mas saem do formulário.
 - Não há frequência mínima por enquanto. Formato do curso (presencial/online) ainda indefinido.
 
 ## Privacidade (LGPD)
@@ -84,20 +89,20 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 
 ## Fases
 
-1. **Base**: estrutura do projeto, banco, cadastro de curso (via admin ou seed),
-   landing page do curso, formulário com validação de CPF, duplicidade e prazo.
-2. **Painel e relação**: lista de inscritos, busca, exportação PDF + planilha, congelamento.
-3. **Certificados**: modelo em PDF, código de validação, página `/validar`, emissão
-   conforme a regra do curso, download pelo cursista informando o CPF.
-4. **Avaliação**: online ou lançamento manual de notas (depende da resposta do cliente).
-5. **Acabamento**: política de privacidade, testes, e publicação quando o cliente autorizar.
+1. **Base** — feito.
+2. **Painel e relação** — feito.
+3. **Certificados** (modelo provisório) — feito.
+4. ~~Avaliação online~~ — **removida** do escopo (requisitos são controlados fora do site).
+5. **Ajustes de dez/2026** — em andamento, ver `docs/HANDOFF-visual-e-ajustes.md`
+   (aptidão, municípios, módulos, visual imersivo, painel, certificado final).
+6. **Acabamento**: política de privacidade, testes, e publicação quando o cliente autorizar.
 
 ## Pendências com o cliente
 
-- Curso presencial ou online?
-- Quem recebe o certificado (regra acima)?
-- Avaliação online ou em papel? Formato das questões? (Fase 4 aguarda essa resposta.
-  Já decidido: nota inteira de 0 a 100.)
+- Layout do certificado: opção 1, 2 ou 3 (`docs/design/certificado-opcao*.html`).
+- Logo da Evolução em alta resolução e assinatura digitalizada do responsável.
+- Por município: logo da prefeitura, nome e assinatura do(a) secretário(a) de Educação.
+- Confirmar "Sem custo para o cursista" na home; texto "A Evolução"; fotos reais.
+- Formato (presencial/online/híbrido) por curso.
 - Datas do primeiro curso (inscrições não abrem antes de janeiro/2027).
-- Logo, cores, modelo de certificado e assinaturas (o cliente já tem).
 - Domínio (ainda não registrado).

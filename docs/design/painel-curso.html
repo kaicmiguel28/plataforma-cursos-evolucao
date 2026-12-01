@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel — inscritos do curso</title>
+<!-- REFERÊNCIA VISUAL — não é código de produção. Textos entre colchetes e dados de exemplo são fictícios. Veja docs/HANDOFF-visual-e-ajustes.md. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A6A9E}a:hover{color:#084F75}
+h1,h2,h3{font-family:'Sora',system-ui,sans-serif;letter-spacing:-0.02em;margin:0}
+.btn{transition:filter .2s ease-out,transform .15s ease-out,box-shadow .2s ease-out;cursor:pointer}
+.btn:hover{filter:brightness(.92)}
+.btn:active{transform:scale(.97)}
+.chip{transition:border-color .15s ease-out,background-color .15s ease-out;cursor:pointer}
+.chip:hover{border-color:#0A6A9E !important;background-color:#F4F9FC !important}
+.card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease-out,border-color .2s ease-out}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(11,42,63,.10);border-color:#BFE0F2 !important}
+.campo{transition:border-color .15s ease-out,box-shadow .15s ease-out}
+.campo:focus{outline:none;border-color:#0A6A9E !important;box-shadow:0 0 0 4px rgba(10,106,158,.16)}
+.linha td{transition:background-color .15s ease-out}
+.linha:hover td{background:#F7FAFC}
+@keyframes subir{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.entra{animation:subir .45s cubic-bezier(.2,.8,.2,1) both}
+.entra-2{animation-delay:.1s}
+@keyframes encher{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.barra{transform-origin:left center;animation:encher .6s cubic-bezier(.2,.8,.2,1) .25s both}
+@media (prefers-reduced-motion: reduce){.entra,.barra{animation:none}.card:hover,.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div style="width: 100%; min-height: 1480px; background: #F4F7FA; color: #1C2126; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-size: 17px; line-height: 1.5">
+
+<header style="background: #0B2A3F; color: #FFFFFF">
+<div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(20px, 3vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 24px">
+<div style="display: flex; align-items: center; gap: 16px"><span style="background: #FFFFFF; border-radius: 12px; padding: 4px 8px; display: flex"><img src="../../public/img/marca/logo-evolucao.png" alt="Evolução" style="height: 40px; width: auto; display: block"></span><span style="font-family: 'Sora', sans-serif; font-weight: 600; font-size: 18px">Painel</span></div>
+<nav style="display: flex; align-items: center; gap: 28px; font-size: 16px"><a href="#" style="color: #FFFFFF; font-weight: 700; text-decoration: none; border-bottom: 2px solid #33B9EA; padding-bottom: 2px">Cursos</a><a href="#" style="color: #BFE6F8; text-decoration: none">Ver site ↗</a></nav>
+</div>
+</header>
+
+<main style="max-width: 1320px; margin: 0 auto; padding: 32px clamp(20px, 3vw, 40px) 72px; display: flex; flex-direction: column; gap: 28px">
+<a href="#" style="align-self: flex-start; display: flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 700; font-size: 16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A6A9E" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Cursos</a>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><span style="background: #FFFFFF; border: 1.5px solid #BFE0F2; color: #0A6A9E; font-weight: 700; font-size: 14px; padding: 4px 12px; border-radius: 999px">Município Exemplo</span><span style="background: #E3F5EA; color: #166534; font-weight: 700; font-size: 14px; padding: 5px 12px; border-radius: 999px">Inscrições abertas até 30/12 às 23h59</span></div>
+<h1 style="font-size: 34px; line-height: 1.15">Formação em Alfabetização e Letramento</h1>
+</div>
+<div style="display: flex; gap: 12px"><a class="btn" href="#" style="border: 1.5px solid #0A6A9E; text-decoration: none; font-weight: 700; padding: 11px 20px; border-radius: 999px; background: #FFFFFF">Editar curso</a><a href="#" style="text-decoration: none; font-weight: 700; padding: 12px 8px">Ver página ↗</a></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><div style="font-size: 15px; color: #4B5563">Inscritos</div><div style="font-family: 'Sora', sans-serif; font-size: 32px; font-weight: 700">32 <span style="font-size: 18px; color: #4B5563; font-weight: 500">/ 50 vagas</span></div></div>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><div style="font-size: 15px; color: #4B5563">Relações geradas</div><div style="font-family: 'Sora', sans-serif; font-size: 32px; font-weight: 700">Nenhuma</div></div>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><div style="font-size: 15px; color: #4B5563">Certificados</div><div style="font-family: 'Sora', sans-serif; font-size: 32px; font-weight: 700">Não liberados</div></div>
+</div>
+
+<div style="display: flex; gap: 8px; border-bottom: 2px solid #E1E9EF; font-weight: 700">
+<a href="#inscritos" style="padding: 12px 18px; text-decoration: none; color: #0B2A3F; border-bottom: 3px solid #0A6A9E; margin-bottom: -2px">Inscritos (32)</a>
+<a href="#relacao" style="padding: 12px 18px; text-decoration: none; color: #4B5563">Relação oficial</a>
+<a href="#certificados" style="padding: 12px 18px; text-decoration: none; color: #4B5563">Certificados</a>
+</div>
+
+<section id="inscritos" style="background: #FFFFFF; border-radius: 24px; overflow: hidden">
+<div style="padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E6EEF3">
+<label style="flex: 0 1 460px; display: flex; align-items: center; gap: 10px; border: 1.5px solid #C9D6DF; border-radius: 12px; padding: 0 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar inscrito</span><input type="search" placeholder="Nome, CPF, escola, e-mail…" style="flex: 1; font: inherit; border: 0; padding: 12px 0; outline: none"></label>
+<button class="btn" type="button" style="font: inherit; font-weight: 700; background: #0A6A9E; color: #FFFFFF; border: 0; border-radius: 999px; padding: 11px 22px">Salvar concluintes</button>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 1000px; border-collapse: collapse; font-size: 16px">
+<thead><tr style="text-align: left; color: #4B5563; font-size: 14px"><th style="padding: 12px 24px; font-weight: 700">Nº</th><th style="padding: 12px; font-weight: 700">Nome</th><th style="padding: 12px; font-weight: 700">CPF</th><th style="padding: 12px; font-weight: 700">Escola · Função</th><th style="padding: 12px; font-weight: 700">Contato</th><th style="padding: 12px; font-weight: 700">Inscrição</th><th style="padding: 12px 24px; font-weight: 700; text-align: center">Concluinte</th></tr></thead>
+<tbody>
+<tr class="linha" style="border-top: 1px solid #E6EEF3"><td style="padding: 14px 24px; color: #4B5563">001</td><td style="padding: 14px 12px; font-weight: 700">Maria da Silva Teste</td><td style="padding: 14px 12px; font-variant-numeric: tabular-nums">529.982.247-25</td><td style="padding: 14px 12px">EMEF Teste<div style="font-size: 14px; color: #4B5563">Professora</div></td><td style="padding: 14px 12px; font-size: 15px">maria@exemplo.com<div style="color: #4B5563">(83) 98888-7777</div></td><td style="padding: 14px 12px; font-size: 15px">30/11 · 00:49</td><td style="padding: 14px 24px; text-align: center"><input type="checkbox" aria-label="Concluinte: Maria da Silva Teste" style="width: 22px; height: 22px"></td></tr>
+<tr class="linha" style="border-top: 1px solid #E6EEF3"><td style="padding: 14px 24px; color: #4B5563">002</td><td style="padding: 14px 12px; font-weight: 700">João Pereira Exemplo</td><td style="padding: 14px 12px; font-variant-numeric: tabular-nums">111.444.777-35</td><td style="padding: 14px 12px">EMEF Centro<div style="font-size: 14px; color: #4B5563">Coordenador</div></td><td style="padding: 14px 12px; font-size: 15px">joao@exemplo.com<div style="color: #4B5563">(83) 97777-6666</div></td><td style="padding: 14px 12px; font-size: 15px">30/11 · 09:12</td><td style="padding: 14px 24px; text-align: center"><input type="checkbox" aria-label="Concluinte: João Pereira Exemplo" style="width: 22px; height: 22px"></td></tr>
+<tr class="linha" style="border-top: 1px solid #E6EEF3"><td style="padding: 14px 24px; color: #4B5563">003</td><td style="padding: 14px 12px; font-weight: 700">Ana Souza Exemplo</td><td style="padding: 14px 12px; font-variant-numeric: tabular-nums">123.456.789-09</td><td style="padding: 14px 12px">EMEF Rural<div style="font-size: 14px; color: #4B5563">Professora</div></td><td style="padding: 14px 12px; font-size: 15px">ana@exemplo.com<div style="color: #4B5563">(83) 96666-5555</div></td><td style="padding: 14px 12px; font-size: 15px">01/12 · 14:30</td><td style="padding: 14px 24px; text-align: center"><input type="checkbox" aria-label="Concluinte: Ana Souza Exemplo" style="width: 22px; height: 22px"></td></tr>
+</tbody>
+</table>
+</div>
+<div style="padding: 14px 24px; font-size: 15px; color: #4B5563; border-top: 1px solid #E6EEF3">Mostrando 3 de 32 · a coluna Concluinte só aparece quando a regra do certificado é "marcado como concluinte"</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 24px; align-items: start">
+<section id="relacao" style="background: #FFFFFF; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #E8F5FC; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A6A9E" stroke-width="2" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"></path><path d="M14 3v5h5M10 13h6M10 17h6"></path></svg></span><h2 style="font-size: 23px">Relação oficial</h2></div>
+<p style="margin: 0; color: #4B5563; font-size: 16px">Congela a lista de inscritos com data, hora e total. Depois de gerada, não muda mais. É o documento que vai para o município.</p>
+<div style="background: #FFF7ED; color: #7C2D12; border-radius: 14px; padding: 14px 16px; font-size: 16px">As inscrições ainda estão abertas. Uma relação gerada agora não inclui quem se inscrever depois.</div>
+<label style="display: flex; gap: 10px; align-items: flex-start; font-size: 16px"><input type="checkbox" style="width: 20px; height: 20px; margin-top: 2px; flex: none">Confirmo a geração da relação nº 1 com 32 inscritos.</label>
+<button class="btn" type="button" style="align-self: flex-start; font: inherit; font-weight: 700; background: #0A6A9E; color: #FFFFFF; border: 0; border-radius: 999px; padding: 13px 24px">Gerar relação oficial</button>
+<div style="border-top: 1px solid #E6EEF3; padding-top: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 14px; font-weight: 700; color: #4B5563">QUANDO HOUVER RELAÇÕES GERADAS</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: #F4F7FA; border-radius: 14px; padding: 14px 16px">
+<div><strong>Nº 1</strong> · 32 inscritos · 31/12 às 08:00<div style="font-size: 14px; color: #4B5563">Conferência: FAD9F8B531DB4D9F</div></div>
+<div style="display: flex; gap: 8px"><a class="btn" href="#" style="background: #FFFFFF; text-decoration: none; font-weight: 700; padding: 7px 14px; border-radius: 999px; font-size: 15px">PDF</a><a class="btn" href="#" style="background: #FFFFFF; text-decoration: none; font-weight: 700; padding: 7px 14px; border-radius: 999px; font-size: 15px">XLSX</a><a class="btn" href="#" style="background: #FFFFFF; text-decoration: none; font-weight: 700; padding: 7px 14px; border-radius: 999px; font-size: 15px">CSV</a></div>
+</div>
+</div>
+</section>
+
+<section id="certificados" style="background: #FFFFFF; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #E8F5FC; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A6A9E" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><h2 style="font-size: 23px">Certificados</h2></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="background: #F4F7FA; border-radius: 14px; padding: 14px 16px"><div style="font-size: 14px; color: #4B5563">Cumprem a regra</div><div style="font-family: 'Sora', sans-serif; font-size: 26px; font-weight: 700">32</div></div>
+<div style="background: #F4F7FA; border-radius: 14px; padding: 14px 16px"><div style="font-size: 14px; color: #4B5563">Emitidos</div><div style="font-family: 'Sora', sans-serif; font-size: 26px; font-weight: 700">0</div></div>
+</div>
+<p style="margin: 0; font-size: 16px">Regra deste curso: <strong>todos os inscritos</strong> · <a href="#">alterar</a></p>
+<p style="margin: 0; color: #4B5563; font-size: 16px">Ao liberar, o sistema emite os certificados e o download aparece na página do curso. Nome, curso, carga horária e período ficam congelados: confira antes.</p>
+<label style="display: flex; gap: 10px; align-items: flex-start; font-size: 16px"><input type="checkbox" style="width: 20px; height: 20px; margin-top: 2px; flex: none">Confirmo a liberação dos certificados.</label>
+<button class="btn" type="button" style="align-self: flex-start; font: inherit; font-weight: 700; background: #0A6A9E; color: #FFFFFF; border: 0; border-radius: 999px; padding: 13px 24px">Liberar certificados</button>
+</section>
+</div>
+</main>
+</div>
+</body>
+</html>

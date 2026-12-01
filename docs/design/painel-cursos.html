@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel — lista de cursos</title>
+<!-- REFERÊNCIA VISUAL — não é código de produção. Textos entre colchetes e dados de exemplo são fictícios. Veja docs/HANDOFF-visual-e-ajustes.md. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A6A9E}a:hover{color:#084F75}
+h1,h2,h3{font-family:'Sora',system-ui,sans-serif;letter-spacing:-0.02em;margin:0}
+.btn{transition:filter .2s ease-out,transform .15s ease-out,box-shadow .2s ease-out;cursor:pointer}
+.btn:hover{filter:brightness(.92)}
+.btn:active{transform:scale(.97)}
+.chip{transition:border-color .15s ease-out,background-color .15s ease-out;cursor:pointer}
+.chip:hover{border-color:#0A6A9E !important;background-color:#F4F9FC !important}
+.card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease-out,border-color .2s ease-out}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(11,42,63,.10);border-color:#BFE0F2 !important}
+.campo{transition:border-color .15s ease-out,box-shadow .15s ease-out}
+.campo:focus{outline:none;border-color:#0A6A9E !important;box-shadow:0 0 0 4px rgba(10,106,158,.16)}
+.linha td{transition:background-color .15s ease-out}
+.linha:hover td{background:#F7FAFC}
+@keyframes subir{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.entra{animation:subir .45s cubic-bezier(.2,.8,.2,1) both}
+.entra-2{animation-delay:.1s}
+@keyframes encher{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.barra{transform-origin:left center;animation:encher .6s cubic-bezier(.2,.8,.2,1) .25s both}
+@media (prefers-reduced-motion: reduce){.entra,.barra{animation:none}.card:hover,.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div style="width: 100%; min-height: 960px; background: #F4F7FA; color: #1C2126; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-size: 17px; line-height: 1.5">
+
+<header style="background: #0B2A3F; color: #FFFFFF">
+<div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(20px, 3vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 24px">
+<div style="display: flex; align-items: center; gap: 16px"><span style="background: #FFFFFF; border-radius: 12px; padding: 4px 8px; display: flex"><img src="../../public/img/marca/logo-evolucao.png" alt="Evolução" style="height: 40px; width: auto; display: block"></span><span style="font-family: 'Sora', sans-serif; font-weight: 600; font-size: 18px">Painel</span></div>
+<nav style="display: flex; align-items: center; gap: 28px; font-size: 16px"><a href="#" style="color: #FFFFFF; font-weight: 700; text-decoration: none; border-bottom: 2px solid #33B9EA; padding-bottom: 2px">Cursos</a><a href="#" style="color: #BFE6F8; text-decoration: none">Ver site ↗</a></nav>
+</div>
+</header>
+
+<main style="max-width: 1320px; margin: 0 auto; padding: 40px clamp(20px, 3vw, 40px) 64px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<h1 style="font-size: 36px">Cursos</h1>
+<a class="btn" href="#" style="background: #0A6A9E; color: #FFFFFF; text-decoration: none; font-weight: 700; padding: 13px 24px; border-radius: 999px; display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Novo curso</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><div style="font-size: 15px; color: #4B5563">Inscrições abertas</div><div style="font-family: 'Sora', sans-serif; font-size: 32px; font-weight: 700; color: #166534">2 cursos</div></div>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><div style="font-size: 15px; color: #4B5563">Inscritos nos cursos abertos</div><div style="font-family: 'Sora', sans-serif; font-size: 32px; font-weight: 700; color: #0B2A3F">34</div></div>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 20px 24px"><div style="font-size: 15px; color: #4B5563">Relação pendente</div><div style="font-family: 'Sora', sans-serif; font-size: 32px; font-weight: 700; color: #9A3412">1 curso</div></div>
+</div>
+
+<div style="background: #FFFFFF; border-radius: 24px; overflow: hidden">
+<div style="padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-bottom: 1px solid #E6EEF3">
+<label style="flex: 1 1 260px; display: flex; align-items: center; gap: 10px; border: 1.5px solid #C9D6DF; border-radius: 12px; padding: 0 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar curso</span><input type="search" placeholder="Buscar curso" style="flex: 1; font: inherit; border: 0; padding: 12px 0; outline: none"></label>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 16px"><span style="color: #4B5563">Município</span><select class="campo" style="font: inherit; font-size: 16px; border: 1.5px solid #C9D6DF; border-radius: 12px; padding: 11px 14px; background: #FFFFFF"><option>Todos</option><option>Município Exemplo</option><option>Outro Município</option></select></label>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<button class="btn" type="button" style="font: inherit; font-size: 15px; font-weight: 700; background: #0B2A3F; color: #FFFFFF; border: 0; border-radius: 999px; padding: 9px 16px">Todos</button>
+<button class="chip" type="button" style="font: inherit; font-size: 15px; background: #FFFFFF; border: 1.5px solid #C9D6DF; border-radius: 999px; padding: 8px 16px">Abertas</button>
+<button class="chip" type="button" style="font: inherit; font-size: 15px; background: #FFFFFF; border: 1.5px solid #C9D6DF; border-radius: 999px; padding: 8px 16px">Em breve</button>
+<button class="chip" type="button" style="font: inherit; font-size: 15px; background: #FFFFFF; border: 1.5px solid #C9D6DF; border-radius: 999px; padding: 8px 16px">Encerradas</button>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 980px; border-collapse: collapse; font-size: 16px">
+<thead><tr style="text-align: left; color: #4B5563; font-size: 14px">
+<th style="padding: 14px 24px; font-weight: 700">Curso</th><th style="padding: 14px 12px; font-weight: 700">Município</th><th style="padding: 14px 12px; font-weight: 700">Inscrições</th><th style="padding: 14px 12px; font-weight: 700">Situação</th><th style="padding: 14px 12px; font-weight: 700; width: 180px">Inscritos</th><th style="padding: 14px 24px"></th>
+</tr></thead>
+<tbody>
+<tr class="linha" style="border-top: 1px solid #E6EEF3">
+<td style="padding: 18px 24px"><div style="font-weight: 700">Formação em Alfabetização e Letramento</div><div style="font-size: 14px; color: #4B5563">/curso/formacao-alfabetizacao</div></td>
+<td style="padding: 18px 12px">Município Exemplo</td>
+<td style="padding: 18px 12px; font-size: 15px">01/12 a <strong>30/12/2026</strong></td>
+<td style="padding: 18px 12px"><span style="background: #E3F5EA; color: #166534; font-weight: 700; font-size: 14px; padding: 5px 12px; border-radius: 999px">Abertas</span></td>
+<td style="padding: 18px 12px"><div style="font-weight: 700">32 <span style="font-weight: 400; color: #4B5563">/ 50</span></div><div style="height: 6px; background: #E6EEF3; border-radius: 999px; margin-top: 6px"><div class="barra" style="width: 64%; height: 100%; background: #0B8BC8; border-radius: 999px"></div></div></td>
+<td style="padding: 18px 24px; text-align: right; white-space: nowrap"><a class="btn" href="#" style="background: #E8F5FC; text-decoration: none; font-weight: 700; padding: 9px 16px; border-radius: 999px; margin-right: 12px">Inscritos</a><a href="#" style="margin-right: 12px">Editar</a><a href="#">Ver página ↗</a></td>
+</tr>
+<tr class="linha" style="border-top: 1px solid #E6EEF3">
+<td style="padding: 18px 24px"><div style="font-weight: 700">Turma com 2 vagas</div><div style="font-size: 14px; color: #4B5563">/curso/turma-lotada</div></td>
+<td style="padding: 18px 12px">Município Exemplo</td>
+<td style="padding: 18px 12px; font-size: 15px">01/12 a <strong>30/12/2026</strong></td>
+<td style="padding: 18px 12px"><span style="background: #E3F5EA; color: #166534; font-weight: 700; font-size: 14px; padding: 5px 12px; border-radius: 999px">Abertas</span></td>
+<td style="padding: 18px 12px"><div style="font-weight: 700">2 <span style="font-weight: 400; color: #4B5563">/ 2 · lotado</span></div><div style="height: 6px; background: #E6EEF3; border-radius: 999px; margin-top: 6px"><div class="barra" style="width: 100%; height: 100%; background: #0B8BC8; border-radius: 999px"></div></div></td>
+<td style="padding: 18px 24px; text-align: right; white-space: nowrap"><a class="btn" href="#" style="background: #E8F5FC; text-decoration: none; font-weight: 700; padding: 9px 16px; border-radius: 999px; margin-right: 12px">Inscritos</a><a href="#" style="margin-right: 12px">Editar</a><a href="#">Ver página ↗</a></td>
+</tr>
+<tr class="linha" style="border-top: 1px solid #E6EEF3">
+<td style="padding: 18px 24px"><div style="font-weight: 700">Gestão Escolar Democrática</div><div style="font-size: 14px; color: #4B5563">/curso/gestao-escolar</div></td>
+<td style="padding: 18px 12px">Outro Município</td>
+<td style="padding: 18px 12px; font-size: 15px">abre em <strong>10/12/2026</strong></td>
+<td style="padding: 18px 12px"><span style="background: #EEF1F4; color: #3B4450; font-weight: 700; font-size: 14px; padding: 5px 12px; border-radius: 999px">Em breve</span></td>
+<td style="padding: 18px 12px"><div style="font-weight: 700">0 <span style="font-weight: 400; color: #4B5563">/ 50</span></div><div style="height: 6px; background: #E6EEF3; border-radius: 999px; margin-top: 6px"></div></td>
+<td style="padding: 18px 24px; text-align: right; white-space: nowrap"><a class="btn" href="#" style="background: #E8F5FC; text-decoration: none; font-weight: 700; padding: 9px 16px; border-radius: 999px; margin-right: 12px">Inscritos</a><a href="#" style="margin-right: 12px">Editar</a><a href="#">Ver página ↗</a></td>
+</tr>
+<tr class="linha" style="border-top: 1px solid #E6EEF3">
+<td style="padding: 18px 24px"><div style="font-weight: 700">Educação Inclusiva</div><div style="font-size: 14px; color: #4B5563">/curso/educacao-inclusiva</div></td>
+<td style="padding: 18px 12px">Município Exemplo</td>
+<td style="padding: 18px 12px; font-size: 15px">encerrou em <strong>20/11/2026</strong></td>
+<td style="padding: 18px 12px"><span style="background: #FDEEE4; color: #9A3412; font-weight: 700; font-size: 14px; padding: 5px 12px; border-radius: 999px">Encerradas · gerar relação</span></td>
+<td style="padding: 18px 12px"><div style="font-weight: 700">27</div><div style="height: 6px; margin-top: 6px"></div></td>
+<td style="padding: 18px 24px; text-align: right; white-space: nowrap"><a class="btn" href="#" style="background: #E8F5FC; text-decoration: none; font-weight: 700; padding: 9px 16px; border-radius: 999px; margin-right: 12px">Inscritos</a><a href="#" style="margin-right: 12px">Editar</a><a href="#">Ver página ↗</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p style="margin: 0; font-size: 15px; color: #4B5563">Dados de exemplo, iguais aos do ambiente de testes.</p>
+</main>
+</div>
+</body>
+</html>
