@@ -114,3 +114,51 @@ export type Inscricao = {
 
 /** Situação das inscrições de um curso num dado momento. */
 export type EstadoInscricoes = "em_breve" | "abertas" | "encerradas" | "esgotadas";
+
+// ---------------------------------------------------------------------------
+// Relação oficial de inscritos (snapshot congelado)
+// ---------------------------------------------------------------------------
+
+/** Dados do curso como estavam no momento da geração. */
+export type CursoSnapshot = Pick<
+  Curso,
+  | "id"
+  | "slug"
+  | "titulo"
+  | "municipio"
+  | "carga_horaria"
+  | "inicio_inscricoes"
+  | "fim_inscricoes"
+  | "data_inicio_curso"
+  | "data_fim_curso"
+  | "vagas"
+>;
+
+export type InscritoSnapshot = {
+  ordem: number;
+  inscricao_id: number;
+  nome: string;
+  cpf: string;
+  email: string;
+  whatsapp: string;
+  escola: string;
+  funcao: string;
+  inscrito_em: string;
+};
+
+export type Snapshot = {
+  versao: 1;
+  curso: CursoSnapshot;
+  inscritos: InscritoSnapshot[];
+};
+
+export type RelacaoResumo = {
+  id: number;
+  curso_id: number;
+  numero: number;
+  gerada_em: string;
+  total_inscritos: number;
+  hash_sha256: string;
+};
+
+export type Relacao = RelacaoResumo & { snapshot: Snapshot };

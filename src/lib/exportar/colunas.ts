@@ -1,4 +1,4 @@
-import type { InscritoSnapshot, Relacao } from "../../db/relacoes";
+import type { InscritoSnapshot, Relacao } from "../../tipos";
 import { formatarCpf } from "../cpf";
 import { formatarData, formatarDataHora } from "../datas";
 

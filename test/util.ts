@@ -101,3 +101,10 @@ export function dadosDoCertificado(html: string): import("../src/lib/certificado
   if (!m) throw new Error("Página sem o bloco de dados do certificado.");
   return JSON.parse(m[1]!);
 }
+
+/** Dados do bloco JSON da página da relação em PDF (o navegador gera o PDF com eles). */
+export function dadosDaRelacao(html: string): import("../src/lib/exportar/pdf").DadosRelacaoNavegador {
+  const m = html.match(/<script type="application\/json" id="dados-relacao">([\s\S]*?)<\/script>/);
+  if (!m) throw new Error("Página sem o bloco de dados da relação.");
+  return JSON.parse(m[1]!);
+}

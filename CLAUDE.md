@@ -60,9 +60,9 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 - **Cloudflare Workers** com static assets (hospedagem) + **D1** (banco SQLite).
 - **Hono** para as rotas do Worker. Páginas renderizadas no servidor, HTML/CSS simples,
   JavaScript só onde for necessário. Layout responsivo (muitos cursistas usam celular).
-- **pdf-lib** para os PDFs. O **certificado é gerado no navegador** do cursista
-  (`src/cliente/certificado.ts`, empacotado em `public/js/certificado.js`), porque embutir as
-  fontes passa do limite de 10 ms de CPU do plano gratuito; a relação em PDF é gerada no Worker.
+- **pdf-lib** para os PDFs, **gerados no navegador** (`src/cliente/`, empacotado em `public/js/`)
+  porque passam do limite de 10 ms de CPU do plano gratuito: o certificado (cursista) e a
+  relação oficial (painel). O Worker entrega os dados congelados; XLSX e CSV seguem no Worker.
 - **Resend** para e-mail de confirmação (opcional). Atenção: o plano grátis tem limite de
   100 e-mails/dia — o site deve funcionar sem depender do e-mail (confirmação na tela e
   certificado baixado pela página do curso informando CPF).
@@ -96,7 +96,7 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 3. **Certificados** (modelo provisório) — feito.
 4. ~~Avaliação online~~ — **removida** do escopo (requisitos são controlados fora do site).
 5. **Ajustes de dez/2026** — feito (Etapas 1 a 6 de `docs/HANDOFF-visual-e-ajustes.md`).
-6. **Acabamento** — em andamento: certificado gerado no navegador, política de privacidade,
+6. **Acabamento** — em andamento: certificado e relação em PDF gerados no navegador, política de privacidade,
    ícone e prévia de compartilhamento feitos; falta a publicação quando o cliente autorizar.
 
 ## Pendências com o cliente

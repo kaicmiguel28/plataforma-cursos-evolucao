@@ -1,49 +1,8 @@
 import { removerAcentos } from "../lib/texto";
-import type { Curso, Inscricao } from "../tipos";
+import type { Curso, Inscricao, Relacao, RelacaoResumo, Snapshot } from "../tipos";
 
-/** Dados do curso como estavam no momento da geração. */
-export type CursoSnapshot = Pick<
-  Curso,
-  | "id"
-  | "slug"
-  | "titulo"
-  | "municipio"
-  | "carga_horaria"
-  | "inicio_inscricoes"
-  | "fim_inscricoes"
-  | "data_inicio_curso"
-  | "data_fim_curso"
-  | "vagas"
->;
-
-export type InscritoSnapshot = {
-  ordem: number;
-  inscricao_id: number;
-  nome: string;
-  cpf: string;
-  email: string;
-  whatsapp: string;
-  escola: string;
-  funcao: string;
-  inscrito_em: string;
-};
-
-export type Snapshot = {
-  versao: 1;
-  curso: CursoSnapshot;
-  inscritos: InscritoSnapshot[];
-};
-
-export type RelacaoResumo = {
-  id: number;
-  curso_id: number;
-  numero: number;
-  gerada_em: string;
-  total_inscritos: number;
-  hash_sha256: string;
-};
-
-export type Relacao = RelacaoResumo & { snapshot: Snapshot };
+// Tipos da relação ficam em src/tipos.ts (o gerador de PDF no navegador os usa).
+export type { CursoSnapshot, InscritoSnapshot, Relacao, RelacaoResumo, Snapshot } from "../tipos";
 
 export async function listarInscricoes(db: D1Database, cursoId: number): Promise<Inscricao[]> {
   const r = await db

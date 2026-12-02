@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from "fflate";
-import type { Relacao } from "../../db/relacoes";
+import type { Relacao } from "../../tipos";
 import { COLUNAS, linhasCabecalho } from "./colunas";
 
 /**

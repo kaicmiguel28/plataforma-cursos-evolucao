@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
 import { ACESSO } from "./acesso-teste";
 import { filtrarInscricoes, listarInscricoes } from "../src/db/relacoes";
-import { criarCurso, inserirInscricao, limparBanco } from "./util";
+import { gerarPdf } from "../src/lib/exportar/pdf";
+import { criarCurso, dadosDaRelacao, inserirInscricao, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
 
@@ -23,6 +24,14 @@ function gerar(cursoId: number, confirmar = true) {
     },
     env,
   );
+}
+
+/** O que o navegador faz: abre a página da relação e gera o PDF com os dados dela. */
+async function pdfDaRelacao(relId: number) {
+  const res = await get(`/admin/relacoes/${relId}/pdf`);
+  expect(res.status).toBe(200);
+  const dados = dadosDaRelacao(await res.text());
+  return { dados, pdf: await PDFDocument.load(await gerarPdf(dados.relacao)) };
 }
 
 async function idUltimaRelacao(cursoId: number): Promise<number> {
@@ -92,7 +101,7 @@ describe("relação oficial", () => {
     expect(csvDepois).toBe(csvAntes);
     expect(csvDepois).not.toContain("Daniel Novo");
 
-    const pdf = await PDFDocument.load(new Uint8Array(await (await get(`/admin/relacoes/${relId}/pdf`)).arrayBuffer()));
+    const { pdf } = await pdfDaRelacao(relId);
     expect(pdf.getTitle()).toContain("Curso rel");
   });
 
@@ -124,9 +133,7 @@ describe("relação oficial", () => {
     const id = await criarCurso({ slug: "vazio" });
     await gerar(id);
     const relId = await idUltimaRelacao(id);
-    const res = await get(`/admin/relacoes/${relId}/pdf`);
-    expect(res.status).toBe(200);
-    expect((await PDFDocument.load(new Uint8Array(await res.arrayBuffer()))).getPageCount()).toBe(1);
+    expect((await pdfDaRelacao(relId)).pdf.getPageCount()).toBe(1);
   });
 });
 
@@ -142,11 +149,9 @@ describe("exportação", () => {
       });
     }
     await gerar(id);
-    const res = await get(`/admin/relacoes/${await idUltimaRelacao(id)}/pdf`);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("application/pdf");
-    expect(res.headers.get("Content-Disposition")).toBe('attachment; filename="relacao-grande-n1.pdf"');
-    const pdf = await PDFDocument.load(new Uint8Array(await res.arrayBuffer()));
+    const { dados, pdf } = await pdfDaRelacao(await idUltimaRelacao(id));
+    expect(dados.nomeArquivo).toBe("relacao-grande-n1.pdf");
+    expect(dados.relacao.snapshot.inscritos).toHaveLength(120);
     expect(pdf.getPageCount()).toBeGreaterThan(3);
   });
 
@@ -154,8 +159,26 @@ describe("exportação", () => {
     const id = await criarCurso({ slug: "unicode" });
     await inserirInscricao(id, { nome: "Łukasz Ñandú Øster 😀 “aspas”", cpf: "52998224725" });
     await gerar(id);
-    const res = await get(`/admin/relacoes/${await idUltimaRelacao(id)}/pdf`);
-    expect(res.status).toBe(200);
+    const { pdf } = await pdfDaRelacao(await idUltimaRelacao(id));
+    expect(pdf.getPageCount()).toBe(1);
+  });
+
+  it("PDF: página do painel com o script e os dados, sem nada inline (CSP)", async () => {
+    const id = await cursoComInscritos();
+    await gerar(id);
+    const relId = await idUltimaRelacao(id);
+    const res = await get(`/admin/relacoes/${relId}/pdf`);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    const html = await res.text();
+    expect(html).toContain('<script src="/js/relacao.js" defer=""></script>');
+    expect(html).toContain("Gerando o PDF da relação");
+    expect(html).not.toMatch(/sstyle=|son[a-z]+=/);
+    // O snapshot entregue é o congelado, igual ao do CSV.
+    const { dados } = await pdfDaRelacao(relId);
+    expect(dados.relacao.id).toBe(relId);
+    expect(dados.relacao.snapshot.inscritos.map((i) => i.nome)).toContain("Ana Lúcia Gonçalves");
+    // Sem o Access, nada.
+    expect((await app.request(`/admin/relacoes/${relId}/pdf`, {}, env)).status).toBe(403);
   });
 
   it("CSV: BOM, separador ';', CPF formatado e proteção contra fórmulas", async () => {

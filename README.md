@@ -26,7 +26,7 @@ npm run dev                      # http://localhost:8787
 | `npm run db:resetar` | Apaga o D1 local e recria do zero                  |
 | `npm test`           | Testes (Vitest dentro do runtime do Workers)       |
 | `npm run typecheck`  | Verificação de tipos (Worker e código do navegador) |
-| `npm run build:cliente` | Empacota o gerador de certificado em `public/js/certificado.js` (roda sozinho antes do `wrangler dev` e do deploy) |
+| `npm run build:cliente` | Empacota os geradores de PDF do navegador em `public/js/certificado.js` e `public/js/relacao.js` (roda sozinho antes do `wrangler dev` e do deploy) |
 | `npm run types`      | Regenera `worker-configuration.d.ts` após mudar o `wrangler.jsonc` |
 | `npm run assets`     | Copia as fontes (Sora, Atkinson Hyperlegible) para `public/fonts/` e gera as versões das fotos, da logo, os ícones do site e a imagem de compartilhamento (rodar após trocar fotos ou logo) |
 
@@ -43,12 +43,12 @@ src/rotas/       rotas públicas e do /admin
 src/views/       páginas em JSX renderizadas no servidor
 src/lib/         CPF, datas (fuso America/Fortaleza), validação, PDFs, Access, limite de tentativas
 src/db/          consultas ao D1
-src/cliente/     código que roda no navegador (gera o PDF do certificado)
+src/cliente/     código que roda no navegador (gera os PDFs do certificado e da relação)
 public/certificado/  fontes TTF e logo usadas no PDF do certificado
 test/            testes unitários e de integração
 ```
 
-## Certificado gerado no navegador
+## PDFs gerados no navegador
 
 O PDF do certificado é montado **no navegador do cursista**, não no Worker. Embutir as fontes
 custa ~100 ms de CPU, e o plano gratuito do Workers permite 10 ms por requisição. O Worker só
@@ -56,9 +56,10 @@ confere o CPF, emite o código e entrega os dados congelados (com logo e assinat
 na página “Seu certificado”; `public/js/certificado.js` baixa as fontes de `public/certificado/`
 e gera o PDF com o mesmo código dos testes (`src/lib/certificado-pdf.ts`).
 
-Limite conhecido: o **PDF da relação de inscritos** (painel) ainda é gerado no Worker e leva
-~20 ms com 100 inscritos e ~50 ms com 300. No plano gratuito ele pode falhar em turmas grandes;
-o XLSX e o CSV ficam bem abaixo do limite.
+O **PDF da relação de inscritos** (painel) segue o mesmo caminho: no Worker ele levava ~20 ms com
+100 inscritos e ~50 ms com 300. A rota `/admin/relacoes/:id/pdf` devolve uma página com o snapshot
+congelado e `public/js/relacao.js` gera o arquivo (`src/lib/exportar/pdf.ts`). O XLSX (~5 ms com
+300 inscritos) e o CSV continuam sendo gerados no Worker.
 
 ## Publicação (somente quando o cliente autorizar)
 

@@ -1,4 +1,4 @@
-import type { Relacao } from "../../db/relacoes";
+import type { Relacao } from "../../tipos";
 import { COLUNAS } from "./colunas";
 
 /**

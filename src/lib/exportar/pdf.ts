@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import type { Relacao } from "../../db/relacoes";
+import type { Relacao } from "../../tipos";
 import { winAnsi } from "../texto";
 import { COLUNAS, linhasCabecalho } from "./colunas";
 
@@ -49,6 +49,13 @@ function quebrar(texto: string, fonte: PDFFont, tamanho: number, largura: number
   return linhas;
 }
 
+/** Dados que a página da relação entrega ao navegador para ele gerar o PDF. */
+export type DadosRelacaoNavegador = { relacao: Relacao; nomeArquivo: string };
+
+/**
+ * Relação oficial em PDF. Gerada NO NAVEGADOR (src/cliente/relacao.ts): no
+ * Worker, 300 inscritos levavam ~50 ms de CPU (limite do plano gratuito: 10 ms).
+ */
 export async function gerarPdf(r: Relacao): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const normal = await doc.embedFont(StandardFonts.Helvetica);

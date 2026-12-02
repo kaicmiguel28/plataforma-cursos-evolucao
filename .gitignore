@@ -8,3 +8,4 @@ node_modules/
 
 # Gerado por scripts/build-cliente.mjs
 public/js/certificado.js
+public/js/relacao.js

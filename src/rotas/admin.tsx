@@ -21,7 +21,6 @@ import { PaginaEvolucao } from "../views/admin/Evolucao";
 import { agoraIso } from "../lib/datas";
 import { nomeArquivo } from "../lib/exportar/colunas";
 import { gerarCsv } from "../lib/exportar/csv";
-import { gerarPdf } from "../lib/exportar/pdf";
 import { gerarXlsx } from "../lib/exportar/xlsx";
 import {
   filtrarCursos,
@@ -31,6 +30,7 @@ import {
   type CursoPainel,
   type Filtros,
 } from "../views/admin/Cursos";
+import { PaginaGerarRelacao } from "../views/admin/GerarRelacao";
 import { PaginaInscritos, pendenciasCertificado } from "../views/admin/Inscritos";
 import {
   linhasModulos,
@@ -392,7 +392,6 @@ admin.post("/cursos/:id{[0-9]+}/certificados/:acao{liberar|suspender}", async (c
 });
 
 const FORMATOS = {
-  pdf: { tipo: "application/pdf", extensao: "pdf" },
   csv: { tipo: "text/csv; charset=utf-8", extensao: "csv" },
   xlsx: { tipo: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", extensao: "xlsx" },
 } as const;
@@ -401,9 +400,13 @@ admin.get("/relacoes/:id{[0-9]+}/:formato{pdf|csv|xlsx}", async (c) => {
   const relacao = await buscarRelacao(c.env.DB, Number(c.req.param("id")));
   if (!relacao) return c.notFound();
 
-  const formato = c.req.param("formato") as keyof typeof FORMATOS;
-  const corpo =
-    formato === "pdf" ? await gerarPdf(relacao) : formato === "xlsx" ? gerarXlsx(relacao) : gerarCsv(relacao);
+  const formato = c.req.param("formato") as "pdf" | keyof typeof FORMATOS;
+  if (formato === "pdf") {
+    // O PDF é gerado no navegador (limite de CPU do Worker): a página leva o snapshot congelado.
+    c.header("Cache-Control", "no-store");
+    return c.html(<PaginaGerarRelacao relacao={relacao} nomeArquivo={`${nomeArquivo(relacao)}.pdf`} />);
+  }
+  const corpo = formato === "xlsx" ? gerarXlsx(relacao) : gerarCsv(relacao);
 
   return c.body(corpo as Uint8Array<ArrayBuffer> | string, 200, {
     "Content-Type": FORMATOS[formato].tipo,
