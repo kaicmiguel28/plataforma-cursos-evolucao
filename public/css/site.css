@@ -471,6 +471,19 @@ a:hover {
   overflow: hidden;
   min-height: 640px;
 }
+/*
+ * Palco do mosaico: centralizado e com largura máxima, para que em telas
+ * largas as fotos fiquem perto do texto (e não coladas na borda da tela).
+ */
+.hero-palco {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 1600px;
+  margin: 0 auto;
+}
 .mosaico {
   position: absolute;
   top: -40px;
@@ -554,7 +567,7 @@ a:hover {
   padding-bottom: clamp(64px, 9vw, 128px);
 }
 .hero-texto {
-  max-width: 640px;
+  max-width: 720px;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -563,8 +576,9 @@ a:hover {
   align-self: flex-start;
 }
 .titulo-hero {
-  font-size: clamp(40px, 6.4vw, 92px);
+  font-size: clamp(40px, 5.6vw, 80px);
   line-height: 0.98;
+  text-wrap: balance;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: -0.03em;
@@ -601,17 +615,28 @@ a:hover {
   align-items: center;
   gap: 12px;
   padding: 0 16px;
+  border-radius: var(--pilula);
   color: var(--texto);
 }
+.busca-municipio label:focus-within {
+  box-shadow: 0 0 0 3px rgba(10, 106, 158, 0.35);
+}
+/* Seletor sem a aparência nativa (borda/caixa variam por navegador). */
 .busca-municipio select {
   flex: 1;
   min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
   font: inherit;
   font-size: 18px;
   border: 0;
-  background: transparent;
-  padding: 14px 0;
+  outline: none;
+  border-radius: 0;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 2px center;
+  padding: 14px 26px 14px 0;
   color: var(--texto);
+  cursor: pointer;
 }
 .busca-municipio .btn {
   flex: 1 1 auto;
@@ -646,6 +671,12 @@ a:hover {
   .mosaico {
     width: min(62%, 980px);
     opacity: 1;
+  }
+}
+/* Com o palco no limite (telas largas), o mosaico cabe inteiro nele. */
+@media (min-width: 1600px) {
+  .mosaico {
+    right: 40px;
   }
 }
 

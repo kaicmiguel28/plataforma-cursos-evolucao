@@ -95,24 +95,26 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual }: Pro
     >
       {/* Topo */}
       <section class="hero">
-        <div class="mosaico" aria-hidden="true">
-          <div class="mosaico-col">
-            <Foto nome="biblioteca" alt="" sizes="20vw" class="r45 pos-40" carregamento="eager" />
-            <div class="mosaico-arco">
-              <Arcos />
+        <div class="hero-palco" aria-hidden="true">
+          <div class="mosaico">
+            <div class="mosaico-col">
+              <Foto nome="biblioteca" alt="" sizes="20vw" class="r45 pos-40" carregamento="eager" />
+              <div class="mosaico-arco">
+                <Arcos />
+              </div>
+            </div>
+            <div class="mosaico-col">
+              <Foto nome="professora" alt="" sizes="20vw" class="r34 pos-55" carregamento="eager" />
+              <Foto nome="oficina" alt="" sizes="20vw" class="r45 pos-70" carregamento="eager" />
+            </div>
+            <div class="mosaico-col">
+              <Foto nome="palestra" alt="" sizes="20vw" class="r45 pos-25" carregamento="eager" />
+              <Foto nome="menino" alt="" sizes="20vw" class="r11 pos-35" carregamento="eager" />
             </div>
           </div>
-          <div class="mosaico-col">
-            <Foto nome="professora" alt="" sizes="20vw" class="r34 pos-55" carregamento="eager" />
-            <Foto nome="oficina" alt="" sizes="20vw" class="r45 pos-70" carregamento="eager" />
-          </div>
-          <div class="mosaico-col">
-            <Foto nome="palestra" alt="" sizes="20vw" class="r45 pos-25" carregamento="eager" />
-            <Foto nome="menino" alt="" sizes="20vw" class="r11 pos-35" carregamento="eager" />
-          </div>
+          <div class="hero-veu"></div>
+          <div class="hero-veu-base"></div>
         </div>
-        <div class="hero-veu" aria-hidden="true"></div>
-        <div class="hero-veu-base" aria-hidden="true"></div>
 
         <div class="ct hero-conteudo">
           <div class="hero-texto">
