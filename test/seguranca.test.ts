@@ -3,6 +3,7 @@ import { sign } from "hono/jwt";
 import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import { ACESSO, AUD, KID, TEAM_DOMAIN, tokenAcesso } from "./acesso-teste";
+import { ateBloquear } from "./util";
 
 const painel = (headers: Record<string, string> = {}, ambiente: Partial<typeof env> = {}) =>
   app.request("/admin", { headers }, { ...env, ...ambiente });
@@ -56,10 +57,9 @@ describe("limite de tentativas", () => {
     const consultar = (ip: string) =>
       app.request("/validar/ABCD-1234-WXYZ", { headers: { "CF-Connecting-IP": ip } }, env);
 
-    const status: number[] = [];
-    for (let i = 0; i < 35; i++) status.push((await consultar("203.0.113.10")).status);
-    expect(status.slice(0, 30).every((s) => s === 404)).toBe(true);
-    expect(status.at(-1)).toBe(429);
+    const { tentativas, resposta } = await ateBloquear(() => consultar("203.0.113.10"));
+    expect(resposta.status).toBe(429);
+    expect(tentativas).toBeGreaterThan(30); // as 30 primeiras passam
 
     const bloqueado = await consultar("203.0.113.10");
     expect(bloqueado.headers.get("Retry-After")).toBe("60");

@@ -21,6 +21,14 @@ import { nomeArquivo } from "../lib/exportar/colunas";
 import { gerarCsv } from "../lib/exportar/csv";
 import { gerarPdf } from "../lib/exportar/pdf";
 import { gerarXlsx } from "../lib/exportar/xlsx";
+import {
+  filtrarCursos,
+  ListaCursos,
+  resumoCursos,
+  SITUACOES_FILTRO,
+  type CursoPainel,
+  type Filtros,
+} from "../views/admin/Cursos";
 import { PaginaInscritos } from "../views/admin/Inscritos";
 import {
   linhasModulos,
@@ -34,7 +42,6 @@ import {
 import type { AppEnv, Municipio } from "../tipos";
 import {
   FormCurso,
-  ListaCursos,
   VALORES_CURSO_NOVO,
   linhasDoBanco,
   regraAntigaDo,
@@ -120,9 +127,31 @@ const limiteEnvioCurso = bodyLimit({
 });
 
 admin.get("/", async (c) => {
-  const cursos = await listarTodosCursos(c.env.DB);
-  const aviso = AVISOS[c.req.query("ok") ?? ""];
-  return c.html(<ListaCursos cursos={cursos} agora={agoraIso()} aviso={aviso} />);
+  const db = c.env.DB;
+  const agora = agoraIso();
+  const filtros: Filtros = {
+    q: (c.req.query("q") ?? "").slice(0, 100),
+    municipio: (c.req.query("municipio") ?? "").slice(0, 80),
+    situacao: SITUACOES_FILTRO.some((s) => s.valor === c.req.query("situacao")) ? c.req.query("situacao")! : "",
+  };
+  const [cursos, relacoes, municipios] = await Promise.all([
+    listarTodosCursos(db),
+    db.prepare("SELECT curso_id, COUNT(*) AS n FROM relacoes GROUP BY curso_id").all<{ curso_id: number; n: number }>(),
+    listarMunicipios(db),
+  ]);
+  const porCurso = new Map(relacoes.results.map((r) => [r.curso_id, r.n]));
+  const todos: CursoPainel[] = cursos.map((curso) => ({ ...curso, total_relacoes: porCurso.get(curso.id) ?? 0 }));
+  return c.html(
+    <ListaCursos
+      cursos={filtrarCursos(todos, filtros, agora)}
+      resumo={resumoCursos(todos, agora)}
+      municipios={municipios}
+      filtros={filtros}
+      total={todos.length}
+      agora={agora}
+      aviso={AVISOS[c.req.query("ok") ?? ""]}
+    />,
+  );
 });
 
 admin.get("/cursos/novo", async (c) =>

@@ -36,7 +36,7 @@ Não há script de deploy de propósito: nada é publicado até o cliente autori
 ```
 migrations/      SQL do D1 (uma migration por fase)
 seeds/dev.sql    dados de exemplo para desenvolvimento
-public/          CSS (site.css: site público; estilo.css: painel), JS, fontes e imagens
+public/          CSS (fontes.css; site.css: site público; painel.css: painel), JS, fontes e imagens
 src/index.tsx    app Hono, middlewares de segurança, páginas de erro
 src/rotas/       rotas públicas e do /admin
 src/views/       páginas em JSX renderizadas no servidor

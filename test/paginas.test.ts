@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
 import { ACESSO } from "./acesso-teste";
-import { criarCurso, inserirInscricao, limparBanco } from "./util";
+import { ateBloquear, criarCurso, inserirInscricao, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
 const FORM = { "Content-Type": "application/x-www-form-urlencoded", Origin: ORIGEM };
@@ -143,9 +143,9 @@ describe("certificados por CPF (POST /certificados)", () => {
 
   it("aplica o limite de tentativas", async () => {
     const ip = { "CF-Connecting-IP": "198.51.100.7" };
-    let ultimo = 0;
-    for (let i = 0; i < 31; i++) ultimo = (await post("/certificados", { cpf: "123.456.789-09" }, ip)).status;
-    expect(ultimo).toBe(429);
+    const { tentativas, resposta } = await ateBloquear(() => post("/certificados", { cpf: "123.456.789-09" }, ip));
+    expect(resposta.status).toBe(429);
+    expect(tentativas).toBeGreaterThan(30);
   });
 });
 
@@ -206,11 +206,10 @@ describe("páginas públicas no visual novo, sem nada inline (CSP)", () => {
   });
 
   it("página de muitas tentativas usa o CSS do site", async () => {
-    let res: Response | undefined;
-    for (let i = 0; i < 31; i++) {
-      res = await app.request("/validar/ABCD-1234-WXYZ", { headers: { "CF-Connecting-IP": "198.51.100.99" } }, env);
-    }
-    expect(res!.status).toBe(429);
-    expect(await res!.text()).toContain('href="/css/site.css"');
+    const { resposta } = await ateBloquear(() =>
+      app.request("/validar/ABCD-1234-WXYZ", { headers: { "CF-Connecting-IP": "198.51.100.99" } }, env),
+    );
+    expect(resposta.status).toBe(429);
+    expect(await resposta.text()).toContain('href="/css/site.css"');
   });
 });

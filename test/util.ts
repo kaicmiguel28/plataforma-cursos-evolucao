@@ -74,3 +74,22 @@ export async function inserirInscricao(
     .first<{ id: number }>();
   return r!.id;
 }
+
+/**
+ * Repete a requisição até o limitador responder 429 (ou desistir).
+ * O limitador conta em janelas de 1 minuto: se a virada do minuto cair no
+ * meio do teste, a contagem recomeça. Por isso não dá para esperar o 429
+ * exatamente na 31ª tentativa; basta que ele apareça e nunca antes da 31ª.
+ */
+export async function ateBloquear(
+  fazer: () => Response | Promise<Response>,
+  maximo = 100,
+): Promise<{ tentativas: number; resposta: Response }> {
+  let resposta = await fazer();
+  let tentativas = 1;
+  while (resposta.status !== 429 && tentativas < maximo) {
+    resposta = await fazer();
+    tentativas++;
+  }
+  return { tentativas, resposta };
+}

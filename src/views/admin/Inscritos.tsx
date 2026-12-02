@@ -4,8 +4,8 @@ import { estadoInscricoes } from "../../db/cursos";
 import type { RelacaoResumo } from "../../db/relacoes";
 import { formatarCodigo } from "../../lib/codigo";
 import { formatarCpf } from "../../lib/cpf";
-import { formatarDataHora } from "../../lib/datas";
-import { REGRA_PADRAO, ROTULOS_REGRA, type Inscricao } from "../../tipos";
+import { dataLocal, formatarData, formatarDataHora, formatarDiaMes, formatarHora, utcIsoParaLocal } from "../../lib/datas";
+import { REGRA_PADRAO, ROTULOS_REGRA, type EstadoInscricoes, type Inscricao } from "../../tipos";
 import { Layout } from "../Layout";
 
 type Props = {
@@ -26,66 +26,10 @@ function formatarTelefone(d: string): string {
   return d;
 }
 
-function SecaoRelacoes({ curso, relacoes, estado }: { curso: CursoComTotal; relacoes: RelacaoResumo[]; estado: string }) {
-  return (
-    <section id="relacoes" class="cartao">
-      <h2>Relação oficial</h2>
-      <p class="dica">
-        A relação congela a lista de inscritos no momento da geração (com data, hora e total). Depois de gerada, ela
-        não muda, mesmo que o curso seja editado ou cheguem novas inscrições.
-      </p>
+/** "30/11 · 09:12" (horário de Fortaleza). */
+const diaHora = (iso: string) => `${formatarDiaMes(iso)} · ${utcIsoParaLocal(iso).slice(11, 16)}`;
 
-      {relacoes.length > 0 && (
-        <div class="tabela-rolagem">
-          <table class="tabela">
-            <thead>
-              <tr>
-                <th>Nº</th>
-                <th>Gerada em</th>
-                <th>Inscritos</th>
-                <th>Código de conferência</th>
-                <th>Arquivos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {relacoes.map((r) => (
-                <tr>
-                  <td>{r.numero}</td>
-                  <td>{formatarDataHora(r.gerada_em)}</td>
-                  <td>{r.total_inscritos}</td>
-                  <td>
-                    <code>{r.hash_sha256.slice(0, 16).toUpperCase()}</code>
-                  </td>
-                  <td class="acoes">
-                    <a href={`/admin/relacoes/${r.id}/pdf`}>PDF</a>
-                    <a href={`/admin/relacoes/${r.id}/xlsx`}>Planilha (XLSX)</a>
-                    <a href={`/admin/relacoes/${r.id}/csv`}>CSV</a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <form method="post" action={`/admin/cursos/${curso.id}/relacoes`} class="acao-confirmada">
-        {(estado === "abertas" || estado === "em_breve") && (
-          <p class="alerta">
-            Atenção: as inscrições ainda não terminaram. Uma relação gerada agora não incluirá quem se inscrever depois.
-          </p>
-        )}
-        <label class="campo-check">
-          <input type="checkbox" name="confirmar" value="sim" required /> Confirmo a geração da relação nº{" "}
-          {(relacoes[0]?.numero ?? 0) + 1} com {curso.total_inscritos}{" "}
-          {curso.total_inscritos === 1 ? "inscrito" : "inscritos"}.
-        </label>
-        <button type="submit" class="botao">
-          Gerar relação oficial
-        </button>
-      </form>
-    </section>
-  );
-}
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 /** Totais do curso inteiro (não dependem da busca). */
 export function contarCertificados(situacoes: Map<number, SituacaoCertificado>) {
@@ -98,14 +42,110 @@ export function contarCertificados(situacoes: Map<number, SituacaoCertificado>) 
   };
 }
 
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-
 /** "32 inscritos · 25 aptos · 3 certificados emitidos" */
 export function textoContador(t: ReturnType<typeof contarCertificados>, regraAptos: boolean): string {
   const partes = [plural(t.inscritos, "inscrito", "inscritos")];
   if (regraAptos) partes.push(plural(t.aptos, "apto", "aptos"));
   partes.push(plural(t.emitidos, "certificado emitido", "certificados emitidos"));
   return partes.join(" · ");
+}
+
+/** Chip de situação do topo, ex.: "Inscrições abertas até 30/12 às 23h59". */
+function chipSituacao(curso: CursoComTotal, estado: EstadoInscricoes): { classe: string; texto: string } {
+  const ate = `${formatarDiaMes(curso.fim_inscricoes)} às ${formatarHora(curso.fim_inscricoes)}`;
+  switch (estado) {
+    case "abertas":
+      return { classe: "situacao-abertas", texto: `Inscrições abertas até ${ate}` };
+    case "esgotadas":
+      return { classe: "situacao-esgotadas", texto: `Vagas esgotadas · inscrições até ${ate}` };
+    case "em_breve":
+      return {
+        classe: "situacao-em_breve",
+        texto: `Inscrições abrem em ${formatarDiaMes(curso.inicio_inscricoes)} às ${formatarHora(curso.inicio_inscricoes)}`,
+      };
+    default:
+      return { classe: "situacao-encerradas", texto: `Inscrições encerradas em ${formatarData(dataLocal(curso.fim_inscricoes))}` };
+  }
+}
+
+function IconeDocumento() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M7 3h7l5 5v13H7z" />
+      <path d="M14 3v5h5M10 13h6M10 17h6" />
+    </svg>
+  );
+}
+
+function IconeEscudo() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" />
+      <path d="M9 12l2 2 4-4" />
+    </svg>
+  );
+}
+
+function SecaoRelacoes({ curso, relacoes, estado }: { curso: CursoComTotal; relacoes: RelacaoResumo[]; estado: string }) {
+  return (
+    <section id="relacoes" class="cartao">
+      <div class="titulo-icone">
+        <span class="icone-circulo">
+          <IconeDocumento />
+        </span>
+        <h2>Relação oficial</h2>
+      </div>
+      <p class="dica">
+        Congela a lista de inscritos com data, hora e total. Depois de gerada, não muda mais, mesmo que o curso seja
+        editado ou cheguem novas inscrições. É o documento que vai para o município.
+      </p>
+
+      <form method="post" action={`/admin/cursos/${curso.id}/relacoes`} class="acao-confirmada">
+        {(estado === "abertas" || estado === "em_breve") && (
+          <p class="alerta">
+            Atenção: as inscrições ainda não terminaram. Uma relação gerada agora não incluirá quem se inscrever depois.
+          </p>
+        )}
+        <label class="campo-check">
+          <input type="checkbox" name="confirmar" value="sim" required />
+          <span>
+            Confirmo a geração da relação nº {(relacoes[0]?.numero ?? 0) + 1} com{" "}
+            {plural(curso.total_inscritos, "inscrito", "inscritos")}.
+          </span>
+        </label>
+        <button type="submit" class="botao">
+          Gerar relação oficial
+        </button>
+      </form>
+
+      {relacoes.length > 0 && (
+        <ul class="lista-relacoes" aria-label="Relações geradas">
+          {relacoes.map((r) => (
+            <li>
+              <div>
+                <strong>Nº {r.numero}</strong> · {plural(r.total_inscritos, "inscrito", "inscritos")} ·{" "}
+                {formatarDataHora(r.gerada_em)}
+                <small class="detalhe dica">
+                  Conferência: <code>{r.hash_sha256.slice(0, 16).toUpperCase()}</code>
+                </small>
+              </div>
+              <div class="arquivos">
+                <a href={`/admin/relacoes/${r.id}/pdf`} class="botao botao-secundario botao-pequeno">
+                  PDF
+                </a>
+                <a href={`/admin/relacoes/${r.id}/xlsx`} class="botao botao-secundario botao-pequeno">
+                  XLSX
+                </a>
+                <a href={`/admin/relacoes/${r.id}/csv`} class="botao botao-secundario botao-pequeno">
+                  CSV
+                </a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 /** Curso antigo, criado antes da regra única de aptos. */
@@ -126,17 +166,30 @@ function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situaco
 
   return (
     <section id="certificados" class="cartao">
-      <h2>Certificados</h2>
+      <div class="titulo-icone">
+        <span class="icone-circulo">
+          <IconeEscudo />
+        </span>
+        <h2>Certificados</h2>
+      </div>
+      <dl class="mini-resumo">
+        <div>
+          <dt>{regraAptos ? "Aptos" : "Cumprem a regra"}</dt>
+          <dd>{regraAptos ? t.aptos : t.elegiveis}</dd>
+        </div>
+        <div>
+          <dt>Emitidos</dt>
+          <dd>{t.emitidos}</dd>
+        </div>
+      </dl>
       {regraAptos ? (
-        <p>
-          Recebe certificado quem for marcado como <strong>apto</strong> na lista de inscritos abaixo.
-          <br />
-          {plural(t.aptos, "apto", "aptos")} ·{" "}
-          {plural(t.emitidos, "certificado emitido", "certificados emitidos")}.
+        <p class="dica">
+          Recebe certificado quem for marcado como <strong>apto</strong> na lista de inscritos (
+          {plural(t.aptos, "apto", "aptos")} · {plural(t.emitidos, "certificado emitido", "certificados emitidos")}).
         </p>
       ) : (
         <>
-          <p>
+          <p class="dica">
             {plural(t.elegiveis, "inscrito cumpre", "inscritos cumprem")} a regra ·{" "}
             {plural(t.emitidos, "certificado emitido", "certificados emitidos")}.
           </p>
@@ -148,14 +201,14 @@ function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situaco
         <>
           <p class="alerta alerta-ok">
             Liberados em {formatarDataHora(curso.certificados_liberados_em)}. Os cursistas já podem baixar o
-            certificado na página do curso informando o CPF.
+            certificado informando o CPF.
           </p>
           <form method="post" action={`${base}/suspender`} class="acao-confirmada">
             <label class="campo-check">
-              <input type="checkbox" name="confirmar" value="sim" required /> Suspender os downloads (os
-              certificados já emitidos continuam válidos na página de validação).
+              <input type="checkbox" name="confirmar" value="sim" required />
+              <span>Suspender os downloads (os certificados já emitidos continuam válidos na página de validação).</span>
             </label>
-            <button type="submit" class="botao botao-secundario">
+            <button type="submit" class="botao botao-contorno">
               Suspender downloads
             </button>
           </form>
@@ -163,12 +216,12 @@ function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situaco
       ) : (
         <form method="post" action={`${base}/liberar`} class="acao-confirmada">
           <p class="dica">
-            Ao liberar, o sistema emite os certificados de quem está apto e o download passa a aparecer na
-            página pública do curso. Os dados impressos (nome, curso, carga horária, período) ficam congelados na
-            emissão — confira-os antes.
+            Ao liberar, o sistema emite os certificados de quem está apto e o download passa a aparecer no site. Nome,
+            curso, carga horária, período, módulos e assinaturas ficam congelados na emissão: confira antes.
           </p>
           <label class="campo-check">
-            <input type="checkbox" name="confirmar" value="sim" required /> Confirmo a liberação dos certificados.
+            <input type="checkbox" name="confirmar" value="sim" required />
+            <span>Confirmo a liberação dos certificados.</span>
           </label>
           <button type="submit" class="botao">
             Liberar certificados
@@ -185,22 +238,36 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
   const marcarAptos = curso.regra_certificado === REGRA_PADRAO;
   const totais = contarCertificados(situacoes);
   const liberados = curso.certificados_liberados_em !== null;
+  const chip = chipSituacao(curso, estado);
+  const municipio = curso.municipio_uf ? `${curso.municipio}-${curso.municipio_uf}` : curso.municipio;
+  const ultima = relacoes[0];
 
   return (
-    <Layout titulo={`Inscritos — ${curso.titulo}`} admin scripts={marcarAptos ? ["/js/aptos.js"] : undefined}>
-      <p>
-        <a href="/admin">← Voltar para cursos</a>
-      </p>
-      <h1>{curso.titulo}</h1>
-      <p class="subtitulo">
-        {curso.municipio} · {curso.total_inscritos} {curso.total_inscritos === 1 ? "inscrito" : "inscritos"}
-        {curso.vagas !== null && ` de ${curso.vagas} vagas`} · inscrições{" "}
-        {estado === "abertas" || estado === "esgotadas"
-          ? `até ${formatarDataHora(curso.fim_inscricoes)}`
-          : estado === "em_breve"
-            ? `a partir de ${formatarDataHora(curso.inicio_inscricoes)}`
-            : `encerradas em ${formatarDataHora(curso.fim_inscricoes)}`}
-      </p>
+    <Layout titulo={`Inscritos — ${curso.titulo}`} secao="cursos" scripts={marcarAptos ? ["/js/aptos.js"] : undefined}>
+      <a href="/admin" class="voltar">
+        <span aria-hidden="true">←</span> Cursos
+      </a>
+
+      <div class="cabecalho-acoes">
+        <div>
+          <div class="chips">
+            <span class="pilula pilula-municipio">{municipio}</span>
+            <span class={`pilula ${chip.classe}`}>{chip.texto}</span>
+            {!curso.ativo && <span class="pilula situacao-inativo">Inativo</span>}
+          </div>
+          <h1>{curso.titulo}</h1>
+        </div>
+        <div class="acoes">
+          <a href={`${base}/editar`} class="botao botao-contorno">
+            Editar curso
+          </a>
+          {curso.ativo ? (
+            <a href={`/curso/${curso.slug}`} target="_blank" rel="noopener" class="link-externo">
+              Ver página
+            </a>
+          ) : null}
+        </div>
+      </div>
 
       {aviso && (
         <p class="alerta alerta-ok" role="status">
@@ -208,69 +275,112 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
         </p>
       )}
 
-      <SecaoRelacoes curso={curso} relacoes={relacoes} estado={estado} />
-      <SecaoCertificados curso={curso} situacoes={situacoes} />
+      <dl class="resumo">
+        <div>
+          <dt>Inscritos</dt>
+          <dd>
+            {curso.total_inscritos}
+            {curso.vagas !== null && <small> / {curso.vagas} vagas</small>}
+          </dd>
+        </div>
+        <div>
+          <dt>Relações geradas</dt>
+          <dd>
+            {relacoes.length === 0 ? "Nenhuma" : relacoes.length}
+            {ultima && <small> · última em {formatarDiaMes(ultima.gerada_em)}</small>}
+          </dd>
+        </div>
+        <div>
+          <dt>Certificados</dt>
+          <dd>
+            {liberados ? "Liberados" : "Não liberados"}
+            {liberados && <small> · {plural(totais.emitidos, "emitido", "emitidos")}</small>}
+          </dd>
+        </div>
+      </dl>
 
-      <section id="inscritos" class="cartao">
-        <h2>Inscritos</h2>
-        <p class="contador" id="contador">
-          {textoContador(totais, marcarAptos)}
-        </p>
-        <form method="get" action={`${base}/inscritos`} class="busca" role="search">
-          <label for="q" class="visualmente-oculto">
-            Buscar inscrito
-          </label>
-          <input id="q" name="q" type="search" value={busca} placeholder="Nome, CPF, escola, e-mail..." />
-          <button type="submit" class="botao botao-secundario">
-            Buscar
-          </button>
-          {busca && <a href={`${base}/inscritos`}>Limpar</a>}
-        </form>
+      <nav class="atalhos" aria-label="Seções do curso">
+        <a href="#inscritos">Inscritos ({curso.total_inscritos})</a>
+        <a href="#relacoes">Relação oficial</a>
+        <a href="#certificados">Certificados</a>
+      </nav>
+
+      <section id="inscritos" class="cartao cartao-tabela" aria-label="Inscritos">
+        <div class="cartao-cabeca">
+          <form method="get" action={`${base}/inscritos`} class="busca" role="search">
+            <label class="campo-busca">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-4-4" />
+              </svg>
+              <span class="visualmente-oculto">Buscar inscrito</span>
+              <input id="q" name="q" type="search" value={busca} placeholder="Nome, CPF, escola, e-mail…" />
+            </label>
+            <button type="submit" class="botao botao-secundario">
+              Buscar
+            </button>
+            {busca && <a href={`${base}/inscritos`}>Limpar</a>}
+          </form>
+          <p class="contador" id="contador">
+            {textoContador(totais, marcarAptos)}
+          </p>
+        </div>
 
         {busca && (
-          <p>
+          <p class="cartao-rodape">
             {inscricoes.length} {inscricoes.length === 1 ? "resultado" : "resultados"} para “{busca}”.
           </p>
         )}
 
-        {!marcarAptos && <AvisoRegraAntiga curso={curso} />}
+        {!marcarAptos && (
+          <div class="cartao-rodape">
+            <AvisoRegraAntiga curso={curso} />
+          </div>
+        )}
 
         {inscricoes.length === 0 ? (
-          <p>{busca ? "Nenhum inscrito encontrado." : "Nenhuma inscrição ainda."}</p>
+          <p class="vazio">{busca ? "Nenhum inscrito encontrado." : "Nenhuma inscrição ainda."}</p>
         ) : (
           <form method="post" action={`${base}/aptos`} class="form-aptos">
             {/* Só as inscrições visíveis são atualizadas (a busca não desmarca as demais). */}
             <input type="hidden" name="busca" value={busca} />
             {marcarAptos && (
-              // Botões de marcar/desmarcar dependem de JS (public/js/aptos.js), que os revela.
-              <div class="acoes-aptos" hidden>
-                <button type="button" class="botao botao-secundario" data-aptos="marcar">
-                  Marcar todos
-                </button>
-                <button type="button" class="botao botao-secundario" data-aptos="desmarcar">
-                  Desmarcar todos
-                </button>
-                {busca && (
-                  <small class="dica">
-                    {inscricoes.length === 1
-                      ? "Afeta só o inscrito da busca."
-                      : `Afeta só os ${inscricoes.length} inscritos da busca.`}
-                  </small>
-                )}
+              <div class="cartao-cabeca">
+                {/* Marcar/desmarcar dependem de JS (public/js/aptos.js), que os revela. */}
+                <div class="acoes-aptos" hidden>
+                  <button type="button" class="botao botao-secundario botao-pequeno" data-aptos="marcar">
+                    Marcar todos
+                  </button>
+                  <button type="button" class="botao botao-secundario botao-pequeno" data-aptos="desmarcar">
+                    Desmarcar todos
+                  </button>
+                  {busca && (
+                    <small class="dica">
+                      {inscricoes.length === 1
+                        ? "Afeta só o inscrito da busca."
+                        : `Afeta só os ${inscricoes.length} inscritos da busca.`}
+                    </small>
+                  )}
+                </div>
+                <p class="salvar-aptos">
+                  <span class="nao-salvo" role="status" aria-live="polite"></span>
+                  <button type="submit" class="botao">
+                    Salvar aptos
+                  </button>
+                </p>
               </div>
             )}
             <div class="tabela-rolagem">
-              <table class="tabela">
+              <table class="tabela tabela-inscritos">
                 <thead>
                   <tr>
                     <th>Nº</th>
                     <th>Nome</th>
                     <th>CPF</th>
+                    <th>Escola · Função</th>
                     <th>Contato</th>
-                    <th>Escola</th>
-                    <th>Função</th>
                     <th>Inscrição</th>
-                    {marcarAptos && <th>Apto ao certificado</th>}
+                    {marcarAptos && <th class="centro">Apto ao certificado</th>}
                     <th>Certificado</th>
                   </tr>
                 </thead>
@@ -279,21 +389,20 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                     const s = situacoes.get(i.id);
                     return (
                       <tr>
-                        <td>{ordem.get(i.id)}</td>
-                        <td>{i.nome}</td>
-                        <td class="sem-quebra">{formatarCpf(i.cpf)}</td>
+                        <td class="numero">{String(ordem.get(i.id) ?? "").padStart(3, "0")}</td>
                         <td>
-                          <small>
-                            {i.email}
-                            <br />
-                            {formatarTelefone(i.whatsapp)}
-                          </small>
+                          <strong>{i.nome}</strong>
                         </td>
-                        <td>{i.escola}</td>
-                        <td>{i.funcao}</td>
+                        <td class="cpf">{formatarCpf(i.cpf)}</td>
                         <td>
-                          <small>{formatarDataHora(i.criado_em)}</small>
+                          {i.escola}
+                          <small>{i.funcao}</small>
                         </td>
+                        <td>
+                          {i.email}
+                          <small>{formatarTelefone(i.whatsapp)}</small>
+                        </td>
+                        <td class="sem-quebra">{diaHora(i.criado_em)}</td>
                         {marcarAptos && (
                           <td class="centro">
                             <input type="hidden" name="ids" value={String(i.id)} />
@@ -312,9 +421,9 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                               <code>{formatarCodigo(s.codigo_validacao)}</code>
                             </a>
                           ) : s?.elegivel && !liberados ? (
-                            <small>Emitido ao liberar</small>
+                            <span class="suave">Emitido ao liberar</span>
                           ) : (
-                            <small class="suave">—</small>
+                            <span class="suave">—</span>
                           )}
                         </td>
                       </tr>
@@ -323,17 +432,17 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                 </tbody>
               </table>
             </div>
-            {marcarAptos && (
-              <p class="salvar-aptos">
-                <button type="submit" class="botao">
-                  Salvar aptos
-                </button>
-                <span class="nao-salvo" role="status" aria-live="polite"></span>
-              </p>
-            )}
           </form>
         )}
+        <p class="cartao-rodape">
+          Mostrando {inscricoes.length} de {plural(curso.total_inscritos, "inscrito", "inscritos")}
+        </p>
       </section>
+
+      <div class="lado-a-lado">
+        <SecaoRelacoes curso={curso} relacoes={relacoes} estado={estado} />
+        <SecaoCertificados curso={curso} situacoes={situacoes} />
+      </div>
     </Layout>
   );
 }

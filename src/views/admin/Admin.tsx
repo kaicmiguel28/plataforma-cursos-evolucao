@@ -1,84 +1,8 @@
-import { estadoInscricoes, type CursoComTotal, type Modulo } from "../../db/cursos";
-import { formatarDataHora, utcIsoParaLocal } from "../../lib/datas";
+import type { CursoComTotal, Modulo } from "../../db/cursos";
+import { utcIsoParaLocal } from "../../lib/datas";
 import { LIMITE_TEXTO_CERTIFICADO, type CampoCurso, type Erros, type LinhaModulo } from "../../lib/validacao";
 import { REGRA_PADRAO, ROTULOS_REGRA, type Municipio, type RegraCertificado } from "../../tipos";
 import { Layout } from "../Layout";
-
-const ROTULO_ESTADO = {
-  abertas: "Abertas",
-  em_breve: "Em breve",
-  encerradas: "Encerradas",
-  esgotadas: "Esgotadas",
-} as const;
-
-export function ListaCursos({ cursos, agora, aviso }: { cursos: CursoComTotal[]; agora: string; aviso?: string }) {
-  return (
-    <Layout titulo="Cursos" admin>
-      <div class="cabecalho-acoes">
-        <h1>Cursos</h1>
-        <a href="/admin/cursos/novo" class="botao">
-          Novo curso
-        </a>
-      </div>
-      {aviso && (
-        <p class="alerta alerta-ok" role="status">
-          {aviso}
-        </p>
-      )}
-      {cursos.length === 0 ? (
-        <p>Nenhum curso cadastrado.</p>
-      ) : (
-        <div class="tabela-rolagem">
-          <table class="tabela">
-            <thead>
-              <tr>
-                <th>Curso</th>
-                <th>Município</th>
-                <th>Inscrições</th>
-                <th>Situação</th>
-                <th>Inscritos</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {cursos.map((c) => (
-                <tr>
-                  <td>
-                    <strong>{c.titulo}</strong>
-                    <br />
-                    <small>/curso/{c.slug}</small>
-                  </td>
-                  <td>{c.municipio}</td>
-                  <td>
-                    <small>
-                      {formatarDataHora(c.inicio_inscricoes)}
-                      <br />
-                      até {formatarDataHora(c.fim_inscricoes)}
-                    </small>
-                  </td>
-                  <td>{c.ativo ? ROTULO_ESTADO[estadoInscricoes(c, agora)] : "Inativo"}</td>
-                  <td>
-                    {c.total_inscritos}
-                    {c.vagas !== null && ` / ${c.vagas}`}
-                  </td>
-                  <td class="acoes">
-                    <a href={`/admin/cursos/${c.id}/inscritos`}>Inscritos</a>
-                    <a href={`/admin/cursos/${c.id}/editar`}>Editar</a>
-                    {c.ativo ? (
-                      <a href={`/curso/${c.slug}`} target="_blank" rel="noopener">
-                        Ver página
-                      </a>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Layout>
-  );
-}
 
 type FormCursoProps = {
   titulo: string;
@@ -187,9 +111,9 @@ export function FormCurso({
 
   return (
     <Layout titulo={titulo} admin scripts={["/js/form-curso.js"]}>
-      <p>
-        <a href="/admin">← Voltar para cursos</a>
-      </p>
+      <a href="/admin" class="voltar">
+        <span aria-hidden="true">←</span> Cursos
+      </a>
       <h1>{titulo}</h1>
       {Object.keys(erros).length > 0 && (
         <p class="alerta alerta-erro" role="alert">

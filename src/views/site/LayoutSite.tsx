@@ -54,6 +54,7 @@ export function LayoutSite({ titulo, children, descricao, semIndexacao, cabecalh
           type="font/woff2"
           crossorigin=""
         />
+        <link rel="stylesheet" href="/css/fontes.css" />
         <link rel="stylesheet" href="/css/site.css" />
         {scripts?.map((src) => <script src={src} defer></script>)}
       </head>
