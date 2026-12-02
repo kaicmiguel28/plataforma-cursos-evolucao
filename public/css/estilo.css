@@ -586,3 +586,96 @@ input[type="checkbox"]:focus-visible {
   flex: 1 1 240px;
   margin-bottom: 0;
 }
+
+/* Ajustes dez/2026 — Etapa 3: módulos e capa */
+.modulos {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: modulo;
+}
+/* Grade: nº | tema | horas | ações. Especificidade maior que ".campo input". */
+.form-curso li.modulo {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 6rem auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.form-curso li.modulo::before {
+  counter-increment: modulo;
+  content: counter(modulo) ".";
+  color: var(--cor-suave);
+  font-weight: 600;
+  text-align: right;
+}
+.form-curso li.modulo input {
+  width: 100%;
+}
+@media (max-width: 599px) {
+  .form-curso li.modulo {
+    grid-template-columns: 2rem minmax(0, 1fr) 5rem;
+  }
+  .form-curso li.modulo .modulo-acoes {
+    grid-column: 2 / -1;
+  }
+}
+.form-curso .modulo input {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  font: inherit;
+}
+.modulo.com-erro input {
+  border-color: var(--cor-erro);
+}
+.modulo-acoes {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.modulo-acoes[hidden],
+.acoes-modulos[hidden] {
+  display: none;
+}
+.botao-icone {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.botao-icone:hover {
+  border-color: var(--cor-primaria);
+}
+.soma-modulos {
+  font-weight: 600;
+}
+.soma-modulos.divergente {
+  color: var(--cor-erro);
+}
+.capa-curso {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--raio);
+  margin-bottom: 1rem;
+}
+.lista-cursos .capa-cartao {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.modulos-publico {
+  padding-left: 1.5rem;
+}
+.modulos-publico li {
+  margin-bottom: 0.4rem;
+}
+.modulos-publico .horas {
+  color: var(--cor-suave);
+  white-space: nowrap;
+}

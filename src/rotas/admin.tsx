@@ -1,11 +1,20 @@
 import { Hono, type Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import { atualizarCurso, buscarCursoPorId, criarCurso, listarTodosCursos, slugEmUso, type CursoComTotal } from "../db/cursos";
+import { bodyLimit } from "hono/body-limit";
+import {
+  atualizarCurso,
+  buscarCursoPorId,
+  criarCurso,
+  listarModulos,
+  listarTodosCursos,
+  slugEmUso,
+  type CursoComTotal,
+} from "../db/cursos";
 import { buscarMunicipio, listarMunicipios } from "../db/municipios";
 import { definirLiberacao, emitirPendentes, salvarConclusoes, situacaoCertificados } from "../db/certificados";
 import { buscarRelacao, filtrarInscricoes, gerarRelacao, listarInscricoes, listarRelacoes } from "../db/relacoes";
 import { validarTokenAcesso } from "../lib/acesso";
-import { buscarArquivo, RE_CHAVE } from "../lib/arquivos";
+import { buscarArquivo, RE_CHAVE, salvarImagem, validarImagem, type ImagemValida } from "../lib/arquivos";
 import { municipiosAdmin } from "./municipios";
 import { agoraIso } from "../lib/datas";
 import { nomeArquivo } from "../lib/exportar/colunas";
@@ -13,9 +22,24 @@ import { gerarCsv } from "../lib/exportar/csv";
 import { gerarPdf } from "../lib/exportar/pdf";
 import { gerarXlsx } from "../lib/exportar/xlsx";
 import { PaginaInscritos } from "../views/admin/Inscritos";
-import { textoLongo, texto, validarCurso, type CampoCurso, type Erros } from "../lib/validacao";
+import {
+  linhasModulos,
+  textoLongo,
+  texto,
+  validarCurso,
+  validarModulos,
+  type CampoCurso,
+  type Erros,
+} from "../lib/validacao";
 import type { AppEnv, Municipio } from "../tipos";
-import { FormCurso, ListaCursos, VALORES_CURSO_NOVO, regraAntigaDo, valoresDoCurso } from "../views/admin/Admin";
+import {
+  FormCurso,
+  ListaCursos,
+  VALORES_CURSO_NOVO,
+  linhasDoBanco,
+  regraAntigaDo,
+  valoresDoCurso,
+} from "../views/admin/Admin";
 import { PaginaErro } from "../views/Paginas";
 
 /**
@@ -68,13 +92,15 @@ const CAMPOS = [
   "data_inicio_curso",
   "data_fim_curso",
   "vagas",
+  "texto_certificado",
   "ativo",
 ];
 
-function valoresDoForm(form: Record<string, string | File | (string | File)[]>): Record<string, string> {
+type Form = Record<string, string | File | (string | File)[]>;
+
+function valoresDoForm(form: Form): Record<string, string> {
   const valores: Record<string, string> = Object.fromEntries(CAMPOS.map((campo) => [campo, texto(form, campo)]));
   valores.descricao = textoLongo(form, "descricao");
-  valores.programacao = textoLongo(form, "programacao");
   return valores;
 }
 
@@ -82,6 +108,16 @@ const AVISOS: Record<string, string> = {
   criado: "Curso criado.",
   salvo: "Alterações salvas.",
 };
+
+// Capa de até 1 MB + campos de texto.
+const limiteEnvioCurso = bodyLimit({
+  maxSize: 2 * 1024 * 1024,
+  onError: (c) =>
+    c.html(
+      <PaginaErro titulo="Arquivo grande demais" mensagem="A imagem de capa pode ter no máximo 1 MB. Reduza e envie de novo." />,
+      413,
+    ),
+});
 
 admin.get("/", async (c) => {
   const cursos = await listarTodosCursos(c.env.DB);
@@ -96,6 +132,7 @@ admin.get("/cursos/novo", async (c) =>
       acao="/admin/cursos"
       valores={VALORES_CURSO_NOVO}
       municipios={await listarMunicipios(c.env.DB)}
+      modulos={[]}
     />,
   ),
 );
@@ -103,10 +140,23 @@ admin.get("/cursos/novo", async (c) =>
 /** Valida e grava o formulário de curso (novo ou edição). */
 async function salvarCursoDoForm(c: Context<AppEnv>, curso?: CursoComTotal) {
   const db = c.env.DB;
-  const form = await c.req.parseBody();
+  const form = await c.req.parseBody({ all: true });
   const valores = valoresDoForm(form);
   const r = validarCurso(form);
   const erros: Erros<CampoCurso> = r.ok ? {} : { ...r.erros };
+
+  // Módulos: valida mesmo se outros campos tiverem erro, para mostrar tudo de uma vez.
+  const linhas = linhasModulos(form);
+  const vm = validarModulos(linhas, r.ok ? r.dados.carga_horaria : null);
+  if (!vm.ok) erros.modulos = vm.erro;
+
+  let capa: ImagemValida | null = null;
+  const arquivoCapa = form.capa;
+  if (arquivoCapa instanceof File && arquivoCapa.size > 0) {
+    const v = await validarImagem(arquivoCapa);
+    if (v.ok) capa = v.imagem;
+    else erros.capa = v.erro;
+  }
 
   let municipio: Municipio | null = null;
   if (r.ok) {
@@ -115,7 +165,7 @@ async function salvarCursoDoForm(c: Context<AppEnv>, curso?: CursoComTotal) {
     if (await slugEmUso(db, r.dados.slug, curso?.id)) erros.slug = "Já existe um curso com este endereço.";
   }
 
-  if (!r.ok || !municipio || Object.keys(erros).length > 0) {
+  if (!r.ok || !vm.ok || !municipio || Object.keys(erros).length > 0) {
     return c.html(
       <FormCurso
         titulo={curso ? "Editar curso" : "Novo curso"}
@@ -124,25 +174,39 @@ async function salvarCursoDoForm(c: Context<AppEnv>, curso?: CursoComTotal) {
         valores={valores}
         erros={erros}
         municipios={await listarMunicipios(db)}
+        modulos={linhas}
+        capaChave={curso?.capa_chave}
       />,
       422,
     );
   }
 
-  const dados = { ...r.dados, municipio: municipio.nome };
+  // Capa nova substitui a atual; "Remover" sem arquivo novo volta à foto padrão.
+  let capaChave = curso?.capa_chave ?? null;
+  if (capa) capaChave = await salvarImagem(db, capa, agoraIso());
+  else if (texto(form, "remover_capa") === "1") capaChave = null;
+
+  const dados = {
+    ...r.dados,
+    municipio: municipio.nome,
+    // Coluna antiga, mantida em dia: temas dos módulos, um por linha.
+    programacao: vm.modulos.map((m) => m.tema).join("\n"),
+    capa_chave: capaChave,
+  };
   if (curso) {
-    await atualizarCurso(db, curso.id, dados);
+    await atualizarCurso(db, curso.id, dados, vm.modulos);
     return c.redirect("/admin?ok=salvo", 303);
   }
-  await criarCurso(db, dados);
+  await criarCurso(db, dados, vm.modulos);
   return c.redirect("/admin?ok=criado", 303);
 }
 
-admin.post("/cursos", (c) => salvarCursoDoForm(c));
+admin.post("/cursos", limiteEnvioCurso, (c) => salvarCursoDoForm(c));
 
 admin.get("/cursos/:id{[0-9]+}/editar", async (c) => {
+  const db = c.env.DB;
   const id = Number(c.req.param("id"));
-  const curso = await buscarCursoPorId(c.env.DB, id);
+  const curso = await buscarCursoPorId(db, id);
   if (!curso) return c.notFound();
   return c.html(
     <FormCurso
@@ -150,12 +214,14 @@ admin.get("/cursos/:id{[0-9]+}/editar", async (c) => {
       acao={`/admin/cursos/${id}`}
       valores={valoresDoCurso(curso)}
       regraAntiga={regraAntigaDo(curso)}
-      municipios={await listarMunicipios(c.env.DB)}
+      municipios={await listarMunicipios(db)}
+      modulos={linhasDoBanco(await listarModulos(db, id))}
+      capaChave={curso.capa_chave}
     />,
   );
 });
 
-admin.post("/cursos/:id{[0-9]+}", async (c) => {
+admin.post("/cursos/:id{[0-9]+}", limiteEnvioCurso, async (c) => {
   const curso = await buscarCursoPorId(c.env.DB, Number(c.req.param("id")));
   if (!curso) return c.notFound();
   return salvarCursoDoForm(c, curso);

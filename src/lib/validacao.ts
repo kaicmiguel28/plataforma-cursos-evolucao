@@ -101,19 +101,22 @@ export type CampoCurso =
   | "slug"
   | "titulo"
   | "descricao"
-  | "programacao"
   | "carga_horaria"
   | "municipio_id"
   | "inicio_inscricoes"
   | "fim_inscricoes"
   | "data_inicio_curso"
   | "data_fim_curso"
-  | "vagas";
+  | "vagas"
+  | "texto_certificado"
+  | "modulos"
+  | "capa";
 
 export type DadosCurso = {
   slug: string;
   titulo: string;
   descricao: string;
+  /** Coluna antiga: temas dos módulos, um por linha (mantida em dia pela rota). */
   programacao: string;
   carga_horaria: number;
   municipio_id: number;
@@ -126,6 +129,9 @@ export type DadosCurso = {
   vagas: number | null;
   /** Sempre REGRA_PADRAO: o formulário não oferece outra regra. */
   regra_certificado: RegraCertificado;
+  texto_certificado: string | null;
+  /** Preenchido pela rota (upload). */
+  capa_chave: string | null;
   ativo: number;
 };
 
@@ -138,7 +144,9 @@ function inteiroPositivo(valor: string): number | null {
 }
 
 /** Dados do formulário; o nome do município é preenchido pela rota. */
-export type DadosCursoForm = Omit<DadosCurso, "municipio">;
+export type DadosCursoForm = Omit<DadosCurso, "municipio" | "programacao" | "capa_chave">;
+
+export const LIMITE_TEXTO_CERTIFICADO = 500;
 
 export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> {
   const erros: Erros<CampoCurso> = {};
@@ -155,8 +163,6 @@ export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> 
   const descricao = textoLongo(form, "descricao");
   if (descricao.length > 10000) erros.descricao = "Máximo de 10.000 caracteres.";
 
-  const programacao = textoLongo(form, "programacao");
-  if (programacao.length > 10000) erros.programacao = "Máximo de 10.000 caracteres.";
 
   const carga = inteiroPositivo(texto(form, "carga_horaria"));
   if (carga === null || carga > 10000) erros.carga_horaria = "Informe a carga horária em horas (número inteiro).";
@@ -181,6 +187,10 @@ export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> 
   const vagas = vagasTexto ? inteiroPositivo(vagasTexto) : null;
   if (vagasTexto && vagas === null) erros.vagas = "Informe um número inteiro maior que zero, ou deixe em branco.";
 
+  const textoCertificado = texto(form, "texto_certificado") || null;
+  if (textoCertificado && textoCertificado.length > LIMITE_TEXTO_CERTIFICADO)
+    erros.texto_certificado = `Máximo de ${LIMITE_TEXTO_CERTIFICADO} caracteres (hoje: ${textoCertificado.length}).`;
+
   const ativo = texto(form, "ativo") === "1" ? 1 : 0;
 
   if (Object.keys(erros).length > 0) return { ok: false, erros };
@@ -190,7 +200,6 @@ export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> 
       slug,
       titulo,
       descricao,
-      programacao,
       carga_horaria: carga!,
       municipio_id: municipioId!,
       inicio_inscricoes: inicio!,
@@ -200,9 +209,66 @@ export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> 
       vagas,
       // Ignora qualquer regra enviada: cursos novos e editados usam "apto".
       regra_certificado: REGRA_PADRAO,
+      texto_certificado: textoCertificado,
       ativo,
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Módulos do curso (conteúdo programático)
+// ---------------------------------------------------------------------------
+
+/** Módulo como veio do formulário (horas em texto, para re-exibir). */
+export type LinhaModulo = { tema: string; horas: string };
+export type ModuloForm = { tema: string; carga_horaria: number };
+
+/** Lista de valores de um campo repetido, na ordem do formulário. */
+function lista(form: Form, campo: string): string[] {
+  const v = form[campo];
+  const valores = Array.isArray(v) ? v : v === undefined ? [] : [v];
+  return valores.map((x) => (typeof x === "string" ? x : ""));
+}
+
+/** Linhas do formulário (modulo_tema / modulo_horas), sem as totalmente vazias. */
+export function linhasModulos(form: Form): LinhaModulo[] {
+  const temas = lista(form, "modulo_tema");
+  const horas = lista(form, "modulo_horas");
+  return Array.from({ length: Math.max(temas.length, horas.length) }, (_, i) => ({
+    tema: (temas[i] ?? "").replace(/\s+/g, " ").trim(),
+    horas: (horas[i] ?? "").trim(),
+  })).filter((l) => l.tema || l.horas);
+}
+
+/**
+ * Exige ao menos um módulo, cada um com tema e horas, e a soma das horas
+ * igual à carga horária do curso (quando ela é conhecida).
+ */
+export function validarModulos(
+  linhas: LinhaModulo[],
+  cargaCurso: number | null,
+): { ok: true; modulos: ModuloForm[] } | { ok: false; erro: string } {
+  if (linhas.length === 0) return { ok: false, erro: "Cadastre ao menos um módulo do conteúdo programático." };
+
+  const problemas: string[] = [];
+  const modulos: ModuloForm[] = [];
+  linhas.forEach((l, i) => {
+    const horas = inteiroPositivo(l.horas);
+    if (!l.tema) problemas.push(`módulo ${i + 1}: informe o tema`);
+    else if (l.tema.length > 200) problemas.push(`módulo ${i + 1}: tema com mais de 200 caracteres`);
+    if (horas === null) problemas.push(`módulo ${i + 1}: informe as horas (número inteiro)`);
+    if (l.tema && horas !== null) modulos.push({ tema: l.tema, carga_horaria: horas });
+  });
+  if (problemas.length > 0) return { ok: false, erro: `Corrija: ${problemas.join("; ")}.` };
+
+  const soma = modulos.reduce((t, m) => t + m.carga_horaria, 0);
+  if (cargaCurso !== null && soma !== cargaCurso) {
+    return {
+      ok: false,
+      erro: `A soma das horas dos módulos (${soma} h) é diferente da carga horária do curso (${cargaCurso} h).`,
+    };
+  }
+  return { ok: true, modulos };
 }
 
 // ---------------------------------------------------------------------------

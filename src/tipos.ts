@@ -49,6 +49,10 @@ export type Curso = {
   regra_certificado: RegraCertificado;
   tipo_avaliacao: TipoAvaliacao | null;
   modelo_certificado: string | null;
+  /** 2º parágrafo do certificado (opcional). */
+  texto_certificado: string | null;
+  /** Imagem de capa (tabela arquivos); NULL = foto padrão. */
+  capa_chave: string | null;
   ativo: number;
   criado_em: string;
   atualizado_em: string;
@@ -81,6 +85,17 @@ export type Certificado = {
   municipio: string;
   data_inicio_curso: string | null;
   data_fim_curso: string | null;
+  // Congelados na emissão (Etapa 3). NULL em certificados emitidos antes.
+  /** JSON: [{ ordem, tema, carga_horaria }] */
+  modulos: string | null;
+  texto_complementar: string | null;
+  municipio_uf: string | null;
+  secretario_nome: string | null;
+  secretario_cargo: string | null;
+  logo_municipio_chave: string | null;
+  assinatura_secretario_chave: string | null;
+  evolucao_assinante_nome: string | null;
+  evolucao_assinante_cargo: string | null;
 };
 
 export type Inscricao = {

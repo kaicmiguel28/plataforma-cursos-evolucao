@@ -1,4 +1,4 @@
-import type { CursoComTotal } from "../db/cursos";
+import { urlCapa, type CursoPublico } from "../db/cursos";
 import { formatarData, formatarDataHora } from "../lib/datas";
 import type { CampoInscricao, Erros } from "../lib/validacao";
 import type { EstadoInscricoes } from "../tipos";
@@ -6,7 +6,7 @@ import { FormInscricao } from "./FormInscricao";
 import { Layout, Paragrafos } from "./Layout";
 
 type Props = {
-  curso: CursoComTotal;
+  curso: CursoPublico;
   estado: EstadoInscricoes;
   valores?: Record<string, string>;
   erros?: Erros<CampoInscricao>;
@@ -16,7 +16,7 @@ type Props = {
   certificado?: { cpf: string; erro: string };
 };
 
-function SecaoCertificado({ curso, estado }: { curso: CursoComTotal; estado?: Props["certificado"] }) {
+function SecaoCertificado({ curso, estado }: { curso: CursoPublico; estado?: Props["certificado"] }) {
   return (
     <section id="certificado" class="cartao destaque">
       <h2>Certificado</h2>
@@ -52,7 +52,7 @@ function SecaoCertificado({ curso, estado }: { curso: CursoComTotal; estado?: Pr
   );
 }
 
-function periodoCurso(curso: CursoComTotal): string | null {
+function periodoCurso(curso: CursoPublico): string | null {
   const { data_inicio_curso: ini, data_fim_curso: fim } = curso;
   if (ini && fim) return ini === fim ? formatarData(ini) : `${formatarData(ini)} a ${formatarData(fim)}`;
   if (ini) return `A partir de ${formatarData(ini)}`;
@@ -62,7 +62,6 @@ function periodoCurso(curso: CursoComTotal): string | null {
 export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado }: Props) {
   const certificadosLiberados = curso.certificados_liberados_em !== null;
   const periodo = periodoCurso(curso);
-  const itens = curso.programacao.split("\n").filter(Boolean);
   const vagasRestantes = curso.vagas !== null ? Math.max(curso.vagas - curso.total_inscritos, 0) : null;
 
   return (
@@ -72,6 +71,7 @@ export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado 
       scripts={estado === "abertas" || certificadosLiberados ? ["/js/mascaras.js"] : undefined}
     >
       <article class="curso">
+        <img src={urlCapa(curso)} alt="" class="capa-curso" />
         <h1>{curso.titulo}</h1>
 
         <dl class="ficha">
@@ -132,14 +132,22 @@ export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado 
           </section>
         )}
 
-        {itens.length > 0 && (
+        {curso.modulos.length > 0 && (
           <section>
-            <h2>Programação</h2>
-            <ul class="programacao">
-              {itens.map((item) => (
-                <li>{item}</li>
+            <h2>Conteúdo programático</h2>
+            <ol class="modulos-publico">
+              {curso.modulos.map((m) => (
+                <li>
+                  {m.tema}
+                  {m.carga_horaria !== null && (
+                    <span class="horas">
+                      {" "}
+                      — {m.carga_horaria} {m.carga_horaria === 1 ? "hora" : "horas"}
+                    </span>
+                  )}
+                </li>
               ))}
-            </ul>
+            </ol>
           </section>
         )}
 

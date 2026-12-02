@@ -1,5 +1,6 @@
 import { gerarCodigo } from "../lib/codigo";
-import type { Certificado, Curso, Inscricao, RegraCertificado } from "../tipos";
+import { EVOLUCAO } from "../config";
+import type { Certificado, Curso, Inscricao, Municipio, RegraCertificado } from "../tipos";
 
 /**
  * Condição SQL de elegibilidade para cada regra (alias "i" = inscricoes).
@@ -51,15 +52,77 @@ export async function buscarCertificadoPorCodigo(db: D1Database, codigo: string)
   return db.prepare("SELECT * FROM certificados WHERE codigo_validacao = ?").bind(codigo).first<Certificado>();
 }
 
+/** Módulo como fica guardado (congelado) no certificado. */
+export type ModuloCongelado = { ordem: number; tema: string; carga_horaria: number | null };
+
+/**
+ * Tudo o que o certificado imprime além dos dados do cursista, lido UMA vez
+ * no momento da emissão. Trocar o secretário, os módulos ou o texto do curso
+ * depois não altera certificados já emitidos.
+ */
+type DadosCongelados = {
+  modulos: string; // JSON de ModuloCongelado[]
+  texto_complementar: string | null;
+  municipio_uf: string | null;
+  secretario_nome: string | null;
+  secretario_cargo: string | null;
+  logo_municipio_chave: string | null;
+  assinatura_secretario_chave: string | null;
+  evolucao_assinante_nome: string;
+  evolucao_assinante_cargo: string;
+};
+
+async function lerDadosCongelados(db: D1Database, curso: Curso): Promise<DadosCongelados> {
+  const [modulos, municipio] = await Promise.all([
+    db
+      .prepare("SELECT ordem, tema, carga_horaria FROM modulos WHERE curso_id = ? ORDER BY ordem")
+      .bind(curso.id)
+      .all<ModuloCongelado>(),
+    curso.municipio_id === null
+      ? Promise.resolve(null)
+      : db.prepare("SELECT * FROM municipios WHERE id = ?").bind(curso.municipio_id).first<Municipio>(),
+  ]);
+  return {
+    modulos: JSON.stringify(modulos.results),
+    texto_complementar: curso.texto_certificado,
+    municipio_uf: municipio?.uf ?? null,
+    secretario_nome: municipio?.secretario_nome ?? null,
+    secretario_cargo: municipio?.secretario_cargo ?? null,
+    logo_municipio_chave: municipio?.logo_chave ?? null,
+    assinatura_secretario_chave: municipio?.assinatura_chave ?? null,
+    evolucao_assinante_nome: EVOLUCAO.assinatura.nome,
+    evolucao_assinante_cargo: EVOLUCAO.assinatura.cargo,
+  };
+}
+
+const COLUNAS_CONGELADAS = [
+  "modulos",
+  "texto_complementar",
+  "municipio_uf",
+  "secretario_nome",
+  "secretario_cargo",
+  "logo_municipio_chave",
+  "assinatura_secretario_chave",
+  "evolucao_assinante_nome",
+  "evolucao_assinante_cargo",
+] as const satisfies readonly (keyof DadosCongelados)[];
+
 /** Cria o certificado (dados congelados). Se já existir, devolve o existente. */
-async function emitir(db: D1Database, curso: Curso, inscricao: Inscricao, agora: string): Promise<Certificado> {
+async function emitir(
+  db: D1Database,
+  curso: Curso,
+  inscricao: Inscricao,
+  agora: string,
+  congelados: DadosCongelados,
+): Promise<Certificado> {
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     try {
       await db
         .prepare(
           `INSERT INTO certificados (inscricao_id, codigo_validacao, emitido_em, nome, cpf, curso_titulo,
-                                     carga_horaria, municipio, data_inicio_curso, data_fim_curso)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     carga_horaria, municipio, data_inicio_curso, data_fim_curso,
+                                     ${COLUNAS_CONGELADAS.join(", ")})
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${COLUNAS_CONGELADAS.map(() => "?").join(", ")})
            ON CONFLICT (inscricao_id) DO NOTHING`,
         )
         .bind(
@@ -73,6 +136,7 @@ async function emitir(db: D1Database, curso: Curso, inscricao: Inscricao, agora:
           curso.municipio,
           curso.data_inicio_curso,
           curso.data_fim_curso,
+          ...COLUNAS_CONGELADAS.map((c) => congelados[c]),
         )
         .run();
       break;
@@ -112,7 +176,7 @@ export async function certificadoDoCursista(
   if (existente) return { ok: true, certificado: existente };
 
   if (!(await elegivel(db, curso, inscricao.id))) return { ok: false, motivo: "indisponivel" };
-  return { ok: true, certificado: await emitir(db, curso, inscricao, agora) };
+  return { ok: true, certificado: await emitir(db, curso, inscricao, agora, await lerDadosCongelados(db, curso)) };
 }
 
 /** Emite de uma vez os certificados de todos os elegíveis que ainda não têm. */
@@ -126,7 +190,9 @@ export async function emitirPendentes(db: D1Database, curso: Curso, agora: strin
     )
     .bind(curso.id)
     .all<Inscricao>();
-  for (const inscricao of r.results) await emitir(db, curso, inscricao, agora);
+  if (r.results.length === 0) return 0;
+  const congelados = await lerDadosCongelados(db, curso);
+  for (const inscricao of r.results) await emitir(db, curso, inscricao, agora, congelados);
   return r.results.length;
 }
 

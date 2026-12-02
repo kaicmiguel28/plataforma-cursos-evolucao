@@ -96,8 +96,17 @@ export async function atualizarMunicipio(db: D1Database, id: number, dados: Dado
   ]);
 }
 
-/** A logo pública só é servida se algum município a usa como logo. */
-export async function logoEmUso(db: D1Database, chave: string): Promise<boolean> {
-  const r = await db.prepare("SELECT 1 FROM municipios WHERE logo_chave = ?").bind(chave).first();
-  return r !== null;
+/**
+ * Imagens que podem ser servidas publicamente: logos de prefeituras e capas
+ * de cursos. Assinaturas nunca entram aqui.
+ */
+export async function arquivoPublico(db: D1Database, chave: string): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM municipios WHERE logo_chave = ?)
+           OR EXISTS (SELECT 1 FROM cursos WHERE capa_chave = ?) AS publico`,
+    )
+    .bind(chave, chave)
+    .first<{ publico: number }>();
+  return !!r?.publico;
 }

@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { buscarCursoAtivoPorSlug, estadoInscricoes, listarCursosAtivos } from "../db/cursos";
+import { buscarCursoPublico, estadoInscricoes, listarCursosAtivos } from "../db/cursos";
 import { buscarCertificadoPorCodigo, certificadoDoCursista } from "../db/certificados";
 import { cpfJaInscrito, inscrever } from "../db/inscricoes";
-import { buscarMunicipioPorSlug, listarMunicipiosComCursosAtivos, logoEmUso } from "../db/municipios";
+import { arquivoPublico, buscarMunicipioPorSlug, listarMunicipiosComCursosAtivos } from "../db/municipios";
 import { buscarArquivo, RE_CHAVE } from "../lib/arquivos";
 import { gerarCertificadoPdf } from "../lib/certificado-pdf";
 import { formatarCodigo, normalizarCodigo } from "../lib/codigo";
@@ -37,13 +37,13 @@ publico.get("/", async (c) => {
 publico.get("/privacidade", (c) => c.html(<PaginaPrivacidade />));
 
 /**
- * Imagens públicas (hoje: logos de prefeituras). Assinaturas NÃO são
+ * Imagens públicas (logos de prefeituras e capas de cursos). Assinaturas NÃO são
  * servidas aqui: só aparecem no painel e dentro do PDF do certificado.
  * O nome do arquivo é o hash do conteúdo, então o cache pode ser eterno.
  */
 publico.get("/arquivos/:chave", async (c) => {
   const chave = c.req.param("chave");
-  if (!RE_CHAVE.test(chave) || !(await logoEmUso(c.env.DB, chave))) return c.notFound();
+  if (!RE_CHAVE.test(chave) || !(await arquivoPublico(c.env.DB, chave))) return c.notFound();
   const arquivo = await buscarArquivo(c.env.DB, chave);
   if (!arquivo) return c.notFound();
   return c.body(arquivo.dados as Uint8Array<ArrayBuffer>, 200, {
@@ -53,14 +53,14 @@ publico.get("/arquivos/:chave", async (c) => {
 });
 
 publico.get("/curso/:slug", async (c) => {
-  const curso = await buscarCursoAtivoPorSlug(c.env.DB, c.req.param("slug"));
+  const curso = await buscarCursoPublico(c.env.DB, c.req.param("slug"));
   if (!curso) return c.notFound();
   return c.html(<PaginaCurso curso={curso} estado={estadoInscricoes(curso, agoraIso())} />);
 });
 
 publico.post("/curso/:slug/inscricao", limitarTentativas("inscricao"), async (c) => {
   const db = c.env.DB;
-  const curso = await buscarCursoAtivoPorSlug(db, c.req.param("slug"));
+  const curso = await buscarCursoPublico(db, c.req.param("slug"));
   if (!curso) return c.notFound();
 
   const agora = agoraIso();
@@ -98,7 +98,7 @@ publico.post("/curso/:slug/inscricao", limitarTentativas("inscricao"), async (c)
       return c.html(<PaginaCurso curso={curso} estado={estado} valores={valores} aviso={avisoDuplicada} />, 409);
     }
     // Esgotou ou fechou entre a abertura da página e o envio.
-    const atualizado = (await buscarCursoAtivoPorSlug(db, curso.slug)) ?? curso;
+    const atualizado = (await buscarCursoPublico(db, curso.slug)) ?? curso;
     return c.html(<PaginaCurso curso={atualizado} estado={estadoInscricoes(atualizado, agoraIso())} />, 409);
   }
 
@@ -114,7 +114,7 @@ publico.post("/curso/:slug/inscricao", limitarTentativas("inscricao"), async (c)
 
 publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async (c) => {
   const db = c.env.DB;
-  const curso = await buscarCursoAtivoPorSlug(db, c.req.param("slug"));
+  const curso = await buscarCursoPublico(db, c.req.param("slug"));
   if (!curso) return c.notFound();
   const estado = estadoInscricoes(curso, agoraIso());
 

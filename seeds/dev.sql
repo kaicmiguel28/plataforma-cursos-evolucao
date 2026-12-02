@@ -5,6 +5,7 @@ DELETE FROM certificados;
 DELETE FROM conclusoes;
 DELETE FROM avaliacoes;
 DELETE FROM inscricoes;
+DELETE FROM modulos;
 DELETE FROM cursos;
 DELETE FROM municipios;
 DELETE FROM sqlite_sequence WHERE name IN ('cursos', 'inscricoes', 'municipios', 'certificados');
@@ -68,3 +69,27 @@ VALUES
 
 -- Liga os cursos aos municípios pelo nome.
 UPDATE cursos SET municipio_id = (SELECT id FROM municipios WHERE nome = cursos.municipio);
+
+-- Conteúdo programático em módulos (a soma bate com a carga horária).
+-- (Um INSERT por curso: o D1 limita o tamanho de consultas compostas.)
+INSERT INTO modulos (curso_id, ordem, tema, carga_horaria) VALUES
+  ((SELECT id FROM cursos WHERE slug = 'formacao-alfabetizacao'), 1, 'Fundamentos da alfabetização', 8),
+  ((SELECT id FROM cursos WHERE slug = 'formacao-alfabetizacao'), 2, 'Consciência fonológica na prática', 12),
+  ((SELECT id FROM cursos WHERE slug = 'formacao-alfabetizacao'), 3, 'Leitura e produção de textos', 12),
+  ((SELECT id FROM cursos WHERE slug = 'formacao-alfabetizacao'), 4, 'Avaliação da aprendizagem', 8);
+
+INSERT INTO modulos (curso_id, ordem, tema, carga_horaria) VALUES
+  ((SELECT id FROM cursos WHERE slug = 'gestao-escolar'), 1, 'Projeto político-pedagógico', 10),
+  ((SELECT id FROM cursos WHERE slug = 'gestao-escolar'), 2, 'Conselho escolar', 10);
+
+INSERT INTO modulos (curso_id, ordem, tema, carga_horaria) VALUES
+  ((SELECT id FROM cursos WHERE slug = 'educacao-inclusiva'), 1, 'Fundamentos da educação inclusiva', 10),
+  ((SELECT id FROM cursos WHERE slug = 'educacao-inclusiva'), 2, 'Adaptação curricular', 10),
+  ((SELECT id FROM cursos WHERE slug = 'educacao-inclusiva'), 3, 'Tecnologias assistivas', 10);
+
+INSERT INTO modulos (curso_id, ordem, tema, carga_horaria) VALUES
+  ((SELECT id FROM cursos WHERE slug = 'turma-lotada'), 1, 'Oficina prática', 8);
+
+UPDATE cursos SET texto_certificado =
+  'Curso realizado na modalidade presencial, em parceria com a Secretaria Municipal de Educação.'
+WHERE slug = 'formacao-alfabetizacao';

@@ -1,5 +1,5 @@
 import { NOME_SITE, PRIVACIDADE } from "../config";
-import { estadoInscricoes, type CursoComTotal } from "../db/cursos";
+import { estadoInscricoes, urlCapa, type CursoComTotal } from "../db/cursos";
 import { formatarDataHora } from "../lib/datas";
 import type { Municipio } from "../tipos";
 import { Layout } from "./Layout";
@@ -52,6 +52,7 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual }: Pro
           return (
             <li>
               <a href={`/curso/${curso.slug}`}>
+                <img src={urlCapa(curso)} alt="" class="capa-cartao" loading="lazy" />
                 <strong>{curso.titulo}</strong>
                 <span>
                   {curso.municipio} · {curso.carga_horaria} horas

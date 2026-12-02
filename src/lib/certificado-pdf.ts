@@ -4,7 +4,8 @@ import { ASSINATURAS_CERTIFICADO, EMISSOR_CERTIFICADO } from "../config";
 import type { Certificado } from "../tipos";
 import { formatarCodigo } from "./codigo";
 import { formatarCpf } from "./cpf";
-import { formatarData, utcIsoParaLocal } from "./datas";
+import { formatarData } from "./datas";
+import { dataPorExtenso } from "./extenso";
 import { winAnsi } from "./texto";
 
 /**
@@ -26,17 +27,6 @@ const COR_SUAVE = rgb(0.4, 0.4, 0.4);
 
 /** Espaço que não quebra linha (existe no WinAnsi das fontes padrão). */
 const NBSP = String.fromCharCode(0xa0);
-
-const MESES = [
-  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-];
-
-/** ISO UTC → "30 de novembro de 2026" (data em Fortaleza). */
-function dataPorExtenso(iso: string): string {
-  const [ano, mes, dia] = utcIsoParaLocal(iso).slice(0, 10).split("-").map(Number) as [number, number, number];
-  return `${dia} de ${MESES[mes - 1]} de ${ano}`;
-}
 
 function periodo(c: Certificado): string {
   const { data_inicio_curso: ini, data_fim_curso: fim } = c;

@@ -3,25 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
 import { gerarSlug } from "../src/lib/texto";
 import { ACESSO } from "./acesso-teste";
+import { arquivo, JPEG, PNG } from "./imagens";
 import { criarCurso, garantirMunicipio, inserirInscricao, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
-
-// Imagens mínimas válidas (1×1 pixel).
-const PNG = Uint8Array.from(
-  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
-  (c) => c.charCodeAt(0),
-);
-const JPEG = Uint8Array.from(
-  atob(
-    "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
-  ),
-  (c) => c.charCodeAt(0),
-);
-
-function arquivo(bytes: Uint8Array | string, nome: string, tipo = "image/png") {
-  return new File([bytes], nome, { type: tipo });
-}
 
 function enviar(path: string, campos: Record<string, string | File>, comAcesso = true) {
   const corpo = new FormData();
