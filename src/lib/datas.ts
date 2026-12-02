@@ -64,3 +64,39 @@ function dataExiste(ano: number, mes: number, dia: number): boolean {
   const d = new Date(Date.UTC(ano, mes - 1, dia));
   return d.getUTCFullYear() === ano && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
 }
+
+/** ISO UTC → data do calendário em Fortaleza, "YYYY-MM-DD". */
+export function dataLocal(iso: string): string {
+  return utcIsoParaLocal(iso).slice(0, 10);
+}
+
+/** ISO UTC → "31/01" (dia/mês em Fortaleza). */
+export function formatarDiaMes(iso: string): string {
+  const [, mes, dia] = dataLocal(iso).split("-");
+  return `${dia}/${mes}`;
+}
+
+/** ISO UTC → "23h59" (horário de Fortaleza). */
+export function formatarHora(iso: string): string {
+  return utcIsoParaLocal(iso).slice(11, 16).replace(":", "h");
+}
+
+/**
+ * Dias de calendário (em Fortaleza) entre `agora` e o encerramento.
+ * Um encerramento à meia-noite conta como o fim do dia anterior
+ * (fecha "hoje à noite", não "amanhã").
+ */
+export function diasAteEncerrar(fimIso: string, agoraIso: string): number {
+  const ultimoInstante = new Date(new Date(fimIso).getTime() - 1).toISOString();
+  const dia = (iso: string) => Date.parse(`${dataLocal(iso)}T00:00:00Z`);
+  return Math.round((dia(ultimoInstante) - dia(agoraIso)) / (24 * 60 * 60 * 1000));
+}
+
+/** Selo de prazo da home: só quando faltam 5 dias ou menos. */
+export function textoPrazo(fimIso: string, agoraIso: string): string | null {
+  const dias = diasAteEncerrar(fimIso, agoraIso);
+  if (dias < 0 || dias > 5) return null;
+  if (dias === 0) return "Encerra hoje";
+  if (dias === 1) return "Encerra amanhã";
+  return `Encerra em ${dias} dias`;
+}

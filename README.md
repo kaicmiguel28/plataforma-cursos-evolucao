@@ -27,6 +27,7 @@ npm run dev                      # http://localhost:8787
 | `npm test`           | Testes (Vitest dentro do runtime do Workers)       |
 | `npm run typecheck`  | Verificação de tipos                               |
 | `npm run types`      | Regenera `worker-configuration.d.ts` após mudar o `wrangler.jsonc` |
+| `npm run assets`     | Copia as fontes (Sora, Atkinson Hyperlegible) para `public/fonts/` e gera as versões das fotos e da logo (rodar após trocar fotos) |
 
 Não há script de deploy de propósito: nada é publicado até o cliente autorizar.
 
@@ -35,7 +36,7 @@ Não há script de deploy de propósito: nada é publicado até o cliente autori
 ```
 migrations/      SQL do D1 (uma migration por fase)
 seeds/dev.sql    dados de exemplo para desenvolvimento
-public/          CSS e JS estáticos
+public/          CSS (site.css: site público; estilo.css: painel), JS, fontes e imagens
 src/index.tsx    app Hono, middlewares de segurança, páginas de erro
 src/rotas/       rotas públicas e do /admin
 src/views/       páginas em JSX renderizadas no servidor

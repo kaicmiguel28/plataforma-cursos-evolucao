@@ -27,10 +27,12 @@ export function limitarTentativas(acao: string) {
   });
 }
 
-// HTML simples (sem o layout) para a resposta 429 ser leve.
+// HTML simples (sem o layout completo) para a resposta 429 ser leve.
 const PAGINA_LIMITE = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Muitas tentativas</title><link rel="stylesheet" href="/css/estilo.css"></head>
-<body><main class="container"><h1>Muitas tentativas</h1>
-<p>Recebemos muitas tentativas seguidas da sua conexão. Aguarde um minuto e tente novamente.</p>
-<p><a href="/">Ir para a página inicial</a></p></main></body></html>`;
+<title>Muitas tentativas — Evolução</title><link rel="stylesheet" href="/css/site.css"></head>
+<body><main><section class="ct pagina-simples"><div class="cartao-mensagem">
+<h1>Muitas tentativas</h1>
+<p class="texto-apoio">Recebemos muitas tentativas seguidas da sua conexão. Aguarde um minuto e tente novamente.</p>
+<div class="acoes"><a class="btn btn-destaque" href="/">Ir para a página inicial</a></div>
+</div></section></main></body></html>`;

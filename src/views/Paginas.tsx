@@ -1,78 +1,11 @@
 import { NOME_SITE, PRIVACIDADE } from "../config";
-import { estadoInscricoes, urlCapa, type CursoComTotal } from "../db/cursos";
-import { formatarDataHora } from "../lib/datas";
-import type { Municipio } from "../tipos";
-import { Layout } from "./Layout";
-
-const ROTULO_ESTADO = {
-  abertas: "Inscrições abertas",
-  em_breve: "Em breve",
-  encerradas: "Inscrições encerradas",
-  esgotadas: "Vagas esgotadas",
-} as const;
-
-type PropsInicial = {
-  cursos: CursoComTotal[];
-  agora: string;
-  municipios: Municipio[];
-  /** Município escolhido no filtro (null = todos). */
-  municipioAtual: Municipio | null;
-};
-
-export function PaginaInicial({ cursos, agora, municipios, municipioAtual }: PropsInicial) {
-  return (
-    <Layout titulo={NOME_SITE}>
-      <h1>{municipioAtual ? `Cursos em ${municipioAtual.nome}` : "Cursos"}</h1>
-
-      {municipios.length > 1 && (
-        <form method="get" action="/" class="filtro-municipio" role="search">
-          <div class="campo">
-            <label for="municipio">Seu município</label>
-            <select id="municipio" name="municipio">
-              <option value="" selected={!municipioAtual}>
-                Todos os municípios
-              </option>
-              {municipios.map((m) => (
-                <option value={m.slug} selected={municipioAtual?.id === m.id}>
-                  {m.nome} – {m.uf}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button type="submit" class="botao botao-secundario">
-            Ver cursos
-          </button>
-        </form>
-      )}
-
-      {cursos.length === 0 && <p>Nenhum curso disponível no momento.</p>}
-      <ul class="lista-cursos">
-        {cursos.map((curso) => {
-          const estado = estadoInscricoes(curso, agora);
-          return (
-            <li>
-              <a href={`/curso/${curso.slug}`}>
-                <img src={urlCapa(curso)} alt="" class="capa-cartao" loading="lazy" />
-                <strong>{curso.titulo}</strong>
-                <span>
-                  {curso.municipio} · {curso.carga_horaria} horas
-                </span>
-                <span class={`selo selo-${estado}`}>{ROTULO_ESTADO[estado]}</span>
-                {estado === "em_breve" && <span>Abertura: {formatarDataHora(curso.inicio_inscricoes)}</span>}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </Layout>
-  );
-}
+import { LayoutSite } from "./site/LayoutSite";
 
 export function PaginaPrivacidade() {
   const p = PRIVACIDADE;
   return (
-    <Layout titulo="Política de privacidade">
-      <article class="texto">
+    <LayoutSite titulo="Política de privacidade" claro>
+      <article class="ct pagina-simples texto-politica">
         <h1>Política de privacidade</h1>
         {p.provisoria && (
           <p class="alerta">
@@ -180,18 +113,24 @@ export function PaginaPrivacidade() {
           atualização: {p.atualizadaEm}.
         </p>
       </article>
-    </Layout>
+    </LayoutSite>
   );
 }
 
 export function PaginaErro({ titulo, mensagem }: { titulo: string; mensagem: string }) {
   return (
-    <Layout titulo={titulo}>
-      <h1>{titulo}</h1>
-      <p>{mensagem}</p>
-      <p>
-        <a href="/">Ir para a página inicial</a>
-      </p>
-    </Layout>
+    <LayoutSite titulo={titulo}>
+      <section class="ct pagina-simples">
+        <div class="cartao-mensagem">
+          <h1>{titulo}</h1>
+          <p class="texto-apoio">{mensagem}</p>
+          <div class="acoes">
+            <a href="/" class="btn btn-destaque">
+              Ir para a página inicial
+            </a>
+          </div>
+        </div>
+      </section>
+    </LayoutSite>
   );
 }

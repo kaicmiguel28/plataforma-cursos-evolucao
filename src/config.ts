@@ -25,6 +25,15 @@ export const EVOLUCAO = {
   },
 };
 
+/** Textos da home (visual imersivo). Itens marcados dependem do cliente. */
+export const HOME = {
+  /** PENDENTE: confirmar com o cliente. `false` esconde a frase. */
+  mostrarSemCusto: true,
+  /** PENDENTE: texto definitivo "A Evolução", enviado pelo cliente. */
+  sobreTitulo: "Consultoria e assessoria educacional para redes municipais",
+  sobreTexto: "[Texto curto sobre a Evolução: quem é, há quanto tempo atua e com quais redes trabalha. A ser enviado pelo cliente.]",
+};
+
 /**
  * Política de privacidade. Os valores entre colchetes dependem do cliente e
  * devem ser preenchidos (e o texto revisado por ele) antes de publicar.

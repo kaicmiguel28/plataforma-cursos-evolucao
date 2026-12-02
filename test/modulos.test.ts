@@ -213,8 +213,11 @@ describe("página pública do curso", () => {
     await enviar("/admin/cursos", formCurso([["Fundamentos", "1"], ["Prática", "39"]]));
     const html = await (await app.request("/curso/curso-modulos", {}, env)).text();
     expect(html).toContain("Conteúdo programático");
-    expect(html).toMatch(/<ol class="modulos-publico"><li>Fundamentos<span class="horas"> — 1 hora<\/span><\/li>/);
-    expect(html).toContain("— 39 horas");
+    expect(html).toContain(
+      '<li><span class="modulo-numero" aria-hidden="true">01</span><span class="modulo-tema">Fundamentos</span><span class="modulo-horas">1 hora</span></li>',
+    );
+    expect(html).toContain('<span class="modulo-numero" aria-hidden="true">02</span>');
+    expect(html).toContain('<span class="modulo-horas">39 horas</span>');
   });
 });
 

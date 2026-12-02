@@ -1,19 +1,21 @@
 import { Hono } from "hono";
 import { buscarCursoPublico, estadoInscricoes, listarCursosAtivos } from "../db/cursos";
-import { buscarCertificadoPorCodigo, certificadoDoCursista } from "../db/certificados";
+import { buscarCertificadoPorCodigo, certificadoDoCursista, listarCertificadosDisponiveis } from "../db/certificados";
 import { cpfJaInscrito, inscrever } from "../db/inscricoes";
-import { arquivoPublico, buscarMunicipioPorSlug, listarMunicipiosComCursosAtivos } from "../db/municipios";
+import { arquivoPublico, buscarMunicipioPorSlug, listarMunicipiosComCursosAbertos } from "../db/municipios";
 import { buscarArquivo, RE_CHAVE } from "../lib/arquivos";
 import { gerarCertificadoPdf } from "../lib/certificado-pdf";
 import { formatarCodigo, normalizarCodigo } from "../lib/codigo";
-import { cpfValido, normalizarCpf } from "../lib/cpf";
+import { cpfValido, formatarCpf, normalizarCpf } from "../lib/cpf";
 import { agoraIso } from "../lib/datas";
 import { limitarTentativas } from "../lib/limite";
 import { texto, validarInscricao } from "../lib/validacao";
 import type { AppEnv } from "../tipos";
 import { Confirmacao } from "../views/Confirmacao";
 import { PaginaCurso } from "../views/PaginaCurso";
-import { PaginaErro, PaginaInicial, PaginaPrivacidade } from "../views/Paginas";
+import { PaginaErro, PaginaPrivacidade } from "../views/Paginas";
+import { PaginaCertificados } from "../views/site/Certificados";
+import { PaginaInicial } from "../views/site/Home";
 import { PaginaValidar } from "../views/Validar";
 
 export const publico = new Hono<AppEnv>();
@@ -22,15 +24,16 @@ const CAMPOS_FORM = ["nome", "cpf", "email", "whatsapp", "escola", "funcao", "ac
 
 publico.get("/", async (c) => {
   const db = c.env.DB;
+  const agora = agoraIso();
   const slug = (c.req.query("municipio") ?? "").slice(0, 80);
   const municipioAtual = slug ? await buscarMunicipioPorSlug(db, slug) : null;
   // Município inexistente no filtro: mostra todos os cursos.
   const [cursos, municipios] = await Promise.all([
     listarCursosAtivos(db, municipioAtual?.slug),
-    listarMunicipiosComCursosAtivos(db),
+    listarMunicipiosComCursosAbertos(db, agora),
   ]);
   return c.html(
-    <PaginaInicial cursos={cursos} agora={agoraIso()} municipios={municipios} municipioAtual={municipioAtual} />,
+    <PaginaInicial cursos={cursos} agora={agora} municipios={municipios} municipioAtual={municipioAtual} />,
   );
 });
 
@@ -144,6 +147,26 @@ publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async
     "Content-Disposition": `attachment; filename="certificado-${curso.slug}.pdf"`,
     "Cache-Control": "no-store",
   });
+});
+
+/**
+ * Busca de certificados pelo CPF (formulário da home). POST para o CPF não
+ * ir para a URL/histórico. Mostra só cursos com certificado disponível;
+ * a resposta é a mesma para CPF não inscrito e inscrito sem certificado.
+ */
+publico.post("/certificados", limitarTentativas("certificado"), async (c) => {
+  c.header("Cache-Control", "no-store");
+  const form = await c.req.parseBody();
+  const cpfDigitado = texto(form, "cpf");
+  const cpf = normalizarCpf(cpfDigitado);
+  if (!cpfValido(cpf)) {
+    return c.html(
+      <PaginaCertificados cpf={cpfDigitado} certificados={[]} erro="CPF inválido. Confira os números digitados." />,
+      422,
+    );
+  }
+  const certificados = await listarCertificadosDisponiveis(c.env.DB, cpf);
+  return c.html(<PaginaCertificados cpf={formatarCpf(cpf)} certificados={certificados} />);
 });
 
 publico.get("/validar", (c) => {

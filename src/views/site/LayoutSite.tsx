@@ -1,0 +1,109 @@
+import type { Child } from "hono/jsx";
+import { EVOLUCAO, NOME_SITE } from "../../config";
+
+type Props = {
+  titulo: string;
+  children: Child;
+  descricao?: string;
+  /** Página com dados pessoais (ex.: validação): não indexar. */
+  semIndexacao?: boolean;
+  /** Cabeçalho por cima do topo escuro da página (home e curso). */
+  cabecalhoSobreposto?: boolean;
+  /** Página de fundo claro (ex.: privacidade): ajusta cores de links. */
+  claro?: boolean;
+  scripts?: string[];
+};
+
+const LOGO = "/img/marca/logo-evolucao-160.png";
+
+/** Ícone de menu (três linhas). */
+function IconeMenu() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}
+
+function Links() {
+  return (
+    <>
+      <a href="/#cursos">Cursos</a>
+      <a href="/#como">Como funciona</a>
+      <a href="/#certificados">Certificados</a>
+    </>
+  );
+}
+
+/** Layout do site público (visual imersivo). O painel usa views/Layout.tsx. */
+export function LayoutSite({ titulo, children, descricao, semIndexacao, cabecalhoSobreposto, claro, scripts }: Props) {
+  return (
+    <html lang="pt-BR">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{titulo === NOME_SITE ? `${NOME_SITE} — Evolução` : `${titulo} — Evolução`}</title>
+        {descricao && <meta name="description" content={descricao} />}
+        {semIndexacao && <meta name="robots" content="noindex, nofollow" />}
+        <meta name="theme-color" content="#07192A" />
+        <link rel="preload" href="/fonts/sora-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin="" />
+        <link
+          rel="preload"
+          href="/fonts/atkinson-hyperlegible-latin-400-normal.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin=""
+        />
+        <link rel="stylesheet" href="/css/site.css" />
+        {scripts?.map((src) => <script src={src} defer></script>)}
+      </head>
+      <body class={claro ? "claro" : undefined}>
+        <a href="#conteudo" class="pular">
+          Pular para o conteúdo
+        </a>
+        <header class={cabecalhoSobreposto ? "cabecalho cabecalho--sobreposto" : "cabecalho"}>
+          <div class="ct cabecalho-conteudo">
+            <a href="/" class="selo-logo">
+              <img src={LOGO} alt={`${EVOLUCAO.nome} — página inicial`} width={71} height={56} />
+            </a>
+            <nav class="nav-desktop" aria-label="Principal">
+              <Links />
+              <a href="/#cursos" class="btn btn-destaque">
+                Inscrições abertas
+              </a>
+            </nav>
+            <details class="nav-movel">
+              <summary aria-label="Menu">
+                <IconeMenu />
+              </summary>
+              <nav aria-label="Principal">
+                <Links />
+                <a href="/validar">Validar certificado</a>
+              </nav>
+            </details>
+          </div>
+        </header>
+        <main id="conteudo" tabindex={-1}>
+          {children}
+        </main>
+        <footer class="rodape-site">
+          <div class="ct">
+            <div class="marca">
+              <span class="selo-logo">
+                <img src={LOGO} alt="Evolução" width={56} height={44} loading="lazy" />
+              </span>
+              <span>
+                Contato: <a href={`mailto:${EVOLUCAO.email}`}>{EVOLUCAO.email}</a>
+              </span>
+            </div>
+            <nav aria-label="Rodapé">
+              <a href="/validar">Validar certificado</a>
+              <a href="/privacidade">Política de privacidade</a>
+              <span>Desenvolvido por KM Info Soluções</span>
+            </nav>
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}

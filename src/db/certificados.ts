@@ -221,3 +221,40 @@ export async function salvarConclusoes(
   );
   await db.batch(ids.map((id) => stmt.bind(marcados.has(id) ? 1 : 0, agora, id, cursoId)));
 }
+
+export type CertificadoDisponivel = {
+  slug: string;
+  titulo: string;
+  municipio: string;
+  municipio_uf: string | null;
+  carga_horaria: number;
+  data_inicio_curso: string | null;
+  data_fim_curso: string | null;
+};
+
+/**
+ * Cursos em que o CPF tem certificado disponível para download: certificados
+ * liberados e (já emitido OU cumpre a regra do curso). Cursos em que o CPF
+ * está inscrito mas sem certificado NÃO aparecem (não revelar inscrições).
+ */
+export async function listarCertificadosDisponiveis(db: D1Database, cpf: string): Promise<CertificadoDisponivel[]> {
+  const elegivel = `CASE c.regra_certificado
+      WHEN 'todos_inscritos' THEN 1
+      WHEN 'avaliacao_respondida' THEN ${CONDICAO.avaliacao_respondida}
+      WHEN 'concluinte_marcado' THEN ${CONDICAO.concluinte_marcado}
+      ELSE 0 END`;
+  const r = await db
+    .prepare(
+      `SELECT c.slug, c.titulo, COALESCE(m.nome, c.municipio) AS municipio, m.uf AS municipio_uf,
+              c.carga_horaria, c.data_inicio_curso, c.data_fim_curso
+       FROM inscricoes i
+       JOIN cursos c ON c.id = i.curso_id
+       LEFT JOIN municipios m ON m.id = c.municipio_id
+       WHERE i.cpf = ? AND c.ativo = 1 AND c.certificados_liberados_em IS NOT NULL
+         AND (EXISTS (SELECT 1 FROM certificados ce WHERE ce.inscricao_id = i.id) OR (${elegivel}))
+       ORDER BY COALESCE(c.data_fim_curso, c.fim_inscricoes) DESC`,
+    )
+    .bind(cpf)
+    .all<CertificadoDisponivel>();
+  return r.results;
+}

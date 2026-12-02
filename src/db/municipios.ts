@@ -24,14 +24,18 @@ export async function listarMunicipios(db: D1Database): Promise<MunicipioComTota
   return r.results;
 }
 
-/** Municípios com ao menos um curso ativo (filtro da home). */
-export async function listarMunicipiosComCursosAtivos(db: D1Database): Promise<Municipio[]> {
+/**
+ * Municípios com ao menos um curso ativo com inscrições abertas ou em breve
+ * (filtro da home; cursos encerrados não aparecem lá).
+ */
+export async function listarMunicipiosComCursosAbertos(db: D1Database, agora: string): Promise<Municipio[]> {
   const r = await db
     .prepare(
       `SELECT m.* FROM municipios m
-       WHERE EXISTS (SELECT 1 FROM cursos c WHERE c.municipio_id = m.id AND c.ativo = 1)
+       WHERE EXISTS (SELECT 1 FROM cursos c WHERE c.municipio_id = m.id AND c.ativo = 1 AND c.fim_inscricoes > ?)
        ORDER BY m.nome`,
     )
+    .bind(agora)
     .all<Municipio>();
   return r.results;
 }
