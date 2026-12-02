@@ -12,7 +12,15 @@ type Props = {
   /** Página de fundo claro (ex.: privacidade): ajusta cores de links. */
   claro?: boolean;
   scripts?: string[];
+  /**
+   * Prévia do link ao compartilhar (WhatsApp etc.). Os endereços precisam ser
+   * absolutos, por isso a rota informa a origem do site.
+   */
+  compartilhar?: { origem: string; caminho: string; imagem?: string };
 };
+
+/** Imagem padrão da prévia (gerada por scripts/preparar-assets.mjs). */
+export const IMAGEM_COMPARTILHAR = "/img/compartilhar.jpg";
 
 const LOGO = "/img/marca/logo-evolucao-160.png";
 
@@ -36,7 +44,16 @@ function Links() {
 }
 
 /** Layout do site público (visual imersivo). O painel usa views/Layout.tsx. */
-export function LayoutSite({ titulo, children, descricao, semIndexacao, cabecalhoSobreposto, claro, scripts }: Props) {
+export function LayoutSite({
+  titulo,
+  children,
+  descricao,
+  semIndexacao,
+  cabecalhoSobreposto,
+  claro,
+  scripts,
+  compartilhar,
+}: Props) {
   return (
     <html lang="pt-BR">
       <head>
@@ -46,6 +63,22 @@ export function LayoutSite({ titulo, children, descricao, semIndexacao, cabecalh
         {descricao && <meta name="description" content={descricao} />}
         {semIndexacao && <meta name="robots" content="noindex, nofollow" />}
         <meta name="theme-color" content="#07192A" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        {compartilhar && (
+          <>
+            <meta property="og:type" content="website" />
+            <meta property="og:locale" content="pt_BR" />
+            <meta property="og:site_name" content={EVOLUCAO.nome} />
+            <meta property="og:title" content={titulo} />
+            {descricao && <meta property="og:description" content={descricao} />}
+            <meta property="og:url" content={compartilhar.origem + compartilhar.caminho} />
+            <meta property="og:image" content={compartilhar.origem + (compartilhar.imagem ?? IMAGEM_COMPARTILHAR)} />
+            <meta name="twitter:card" content="summary_large_image" />
+            <link rel="canonical" href={compartilhar.origem + compartilhar.caminho} />
+          </>
+        )}
         <link rel="preload" href="/fonts/sora-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin="" />
         <link
           rel="preload"

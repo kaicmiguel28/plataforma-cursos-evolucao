@@ -12,6 +12,8 @@ type Props = {
   /** Municípios com cursos abertos ou em breve. */
   municipios: Municipio[];
   municipioAtual: Municipio | null;
+  /** Origem do site: ativa a prévia ao compartilhar o link. */
+  origem?: string;
 };
 
 /** Arcos segmentados da marca (decorativo). */
@@ -74,7 +76,7 @@ function CartaoCurso({ curso, agora }: { curso: CursoComTotal; agora: string }) 
   );
 }
 
-export function PaginaInicial({ cursos, agora, municipios, municipioAtual }: Props) {
+export function PaginaInicial({ cursos, agora, municipios, municipioAtual, origem }: Props) {
   // Encerrados não aparecem; abertos/esgotados primeiro (prazo mais curto antes).
   const comEstado = cursos.map((c) => ({ c, e: estadoInscricoes(c, agora) }));
   const abertos = comEstado
@@ -90,6 +92,7 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual }: Pro
     <LayoutSite
       titulo="Cursos de formação"
       descricao="Inscrições e certificados dos cursos de formação continuada da Evolução para redes municipais."
+      compartilhar={origem ? { origem, caminho: "/" } : undefined}
       cabecalhoSobreposto
       scripts={["/js/mascaras.js"]}
     >

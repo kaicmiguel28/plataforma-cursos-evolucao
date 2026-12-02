@@ -11,8 +11,14 @@
   "workers_dev": false,
   "preview_urls": false,
 
-  // Fontes e imagens usadas DENTRO do Worker (PDF do certificado) são
-  // importadas como dados binários (ArrayBuffer). Ver src/assets/.
+  // O PDF do certificado é gerado no navegador. Antes do dev e do deploy, o
+  // gerador é empacotado em public/js/certificado.js (arquivo gerado).
+  "build": {
+    "command": "node scripts/build-cliente.mjs",
+    "watch_dir": "src"
+  },
+
+  // Só os testes importam fontes/logo como dados binários (o Worker não).
   "rules": [{ "type": "Data", "globs": ["**/*.ttf", "**/*.png"], "fallthrough": true }],
 
   // Arquivos em public/ (CSS, JS, imagens) são servidos direto pela Cloudflare.

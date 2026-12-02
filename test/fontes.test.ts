@@ -1,11 +1,11 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import atkinsonBold from "../src/assets/fontes/AtkinsonHyperlegible-Bold.ttf";
-import atkinson from "../src/assets/fontes/AtkinsonHyperlegible-Regular.ttf";
-import soraBold from "../src/assets/fontes/Sora-Bold.ttf";
-import soraExtra from "../src/assets/fontes/Sora-ExtraBold.ttf";
-import logo from "../src/assets/logo-evolucao-certificado.png";
+import atkinsonBold from "../public/certificado/AtkinsonHyperlegible-Bold.ttf";
+import atkinson from "../public/certificado/AtkinsonHyperlegible-Regular.ttf";
+import soraBold from "../public/certificado/Sora-Bold.ttf";
+import soraExtra from "../public/certificado/Sora-ExtraBold.ttf";
+import logo from "../public/certificado/logo-evolucao.png";
 
 /** Caracteres que o certificado usa e que fogem do ASCII básico. */
 const NECESSARIOS = "ÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúçº·–—“”’ª";

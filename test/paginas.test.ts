@@ -122,7 +122,7 @@ describe("certificados por CPF (POST /certificados)", () => {
     await cenario();
     const res = await post("/curso/apto/certificado", { cpf: "529.982.247-25" });
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("application/pdf");
+    expect(await res.text()).toContain('id="dados-certificado"');
   });
 
   it("mesma resposta para CPF não inscrito e inscrito sem certificado", async () => {

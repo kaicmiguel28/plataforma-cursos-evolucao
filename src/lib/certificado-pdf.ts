@@ -1,11 +1,6 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFEmbeddedPage, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import qrcode from "qrcode-generator";
-import atkinsonBoldTtf from "../assets/fontes/AtkinsonHyperlegible-Bold.ttf";
-import atkinsonTtf from "../assets/fontes/AtkinsonHyperlegible-Regular.ttf";
-import soraBoldTtf from "../assets/fontes/Sora-Bold.ttf";
-import soraExtraTtf from "../assets/fontes/Sora-ExtraBold.ttf";
-import logoEvolucaoPng from "../assets/logo-evolucao-certificado.png";
 import { EVOLUCAO } from "../config";
 import type { Certificado } from "../tipos";
 import { formatarCodigo } from "./codigo";
@@ -29,6 +24,10 @@ import { removerAcentos } from "./texto";
  * (Sora e Atkinson Hyperlegible, embutidas só com os caracteres usados).
  *
  * Tudo vem dos dados CONGELADOS no certificado (ver db/certificados.ts).
+ *
+ * O PDF é gerado NO NAVEGADOR do cursista (src/cliente/certificado.ts): embutir
+ * as fontes custa ~100 ms de CPU, acima do limite do plano gratuito do Workers.
+ * Por isso fontes e logo chegam como parâmetro (arquivos em public/certificado/).
  * A aptidão/nota nunca aparece no certificado.
  */
 
@@ -52,6 +51,24 @@ const C = {
   divisoria: cor("#C9D6DF"),
   branco: rgb(1, 1, 1),
   preto: rgb(0, 0, 0),
+};
+
+/** Arquivos fixos do layout (public/certificado/). */
+export type RecursosCertificado = {
+  soraBold: ArrayBuffer | Uint8Array;
+  soraExtraBold: ArrayBuffer | Uint8Array;
+  atkinson: ArrayBuffer | Uint8Array;
+  atkinsonBold: ArrayBuffer | Uint8Array;
+  logoEvolucao: ArrayBuffer | Uint8Array;
+};
+
+/** Endereços públicos dos recursos (o navegador baixa e passa ao gerador). */
+export const URLS_RECURSOS: Record<keyof RecursosCertificado, string> = {
+  soraBold: "/certificado/Sora-Bold.ttf",
+  soraExtraBold: "/certificado/Sora-ExtraBold.ttf",
+  atkinson: "/certificado/AtkinsonHyperlegible-Regular.ttf",
+  atkinsonBold: "/certificado/AtkinsonHyperlegible-Bold.ttf",
+  logoEvolucao: "/certificado/logo-evolucao.png",
 };
 
 /** Arquivo guardado no D1 (logo/assinatura), carregado sob demanda. */
@@ -359,6 +376,7 @@ async function frente(
   s: PDFEmbeddedPage,
   c: Certificado,
   url: string,
+  logoEvolucaoPng: ArrayBuffer | Uint8Array,
   carregar: CarregarArquivo | undefined,
 ) {
   const p = doc.addPage([LARGURA, ALTURA]);
@@ -624,15 +642,16 @@ async function prepararSimbolo(doc: PDFDocument): Promise<PDFEmbeddedPage> {
 export async function gerarCertificadoPdf(
   c: Certificado,
   urlValidacao: string,
+  recursos: RecursosCertificado,
   carregar?: CarregarArquivo,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const fontes: Fontes = {
-    soraBold: await doc.embedFont(soraBoldTtf, { subset: true }),
-    soraExtra: await doc.embedFont(soraExtraTtf, { subset: true }),
-    normal: await doc.embedFont(atkinsonTtf, { subset: true }),
-    negrito: await doc.embedFont(atkinsonBoldTtf, { subset: true }),
+    soraBold: await doc.embedFont(recursos.soraBold, { subset: true }),
+    soraExtra: await doc.embedFont(recursos.soraExtraBold, { subset: true }),
+    normal: await doc.embedFont(recursos.atkinson, { subset: true }),
+    negrito: await doc.embedFont(recursos.atkinsonBold, { subset: true }),
   };
 
   doc.setTitle(`Certificado — ${c.nome} — ${c.curso_titulo}`);
@@ -644,8 +663,20 @@ export async function gerarCertificadoPdf(
   doc.setModificationDate(new Date(c.emitido_em));
 
   const simboloPagina = await prepararSimbolo(doc);
-  await frente(doc, fontes, simboloPagina, c, urlValidacao, carregar);
+  await frente(doc, fontes, simboloPagina, c, urlValidacao, recursos.logoEvolucao, carregar);
   verso(doc, fontes, simboloPagina, c);
 
   return doc.save();
 }
+
+/**
+ * Dados que a página "Seu certificado" entrega ao navegador (bloco JSON) para
+ * ele gerar o PDF. As imagens vão junto, em base64, só para quem informou o
+ * CPF certo: assinaturas não têm rota pública.
+ */
+export type DadosCertificadoNavegador = {
+  certificado: Certificado;
+  urlValidacao: string;
+  nomeArquivo: string;
+  imagens: Record<string, { tipo: string; base64: string }>;
+};

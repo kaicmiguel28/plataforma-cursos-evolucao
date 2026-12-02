@@ -133,6 +133,10 @@ a:hover {
 }
 
 /* --------------------------------------------------------------- Botões */
+[hidden] {
+  display: none !important;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

@@ -8,6 +8,7 @@ DELETE FROM inscricoes;
 DELETE FROM modulos;
 DELETE FROM cursos;
 DELETE FROM municipios;
+DELETE FROM configuracoes;
 DELETE FROM sqlite_sequence WHERE name IN ('cursos', 'inscricoes', 'municipios', 'certificados');
 
 INSERT INTO municipios (slug, nome, uf, secretario_nome) VALUES

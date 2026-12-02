@@ -61,15 +61,19 @@ export function PaginaPrivacidade() {
             função e data da inscrição. Seu e-mail e WhatsApp não fazem parte dessa relação.
           </li>
           <li>
-            <strong>Prestadores de serviço de tecnologia:</strong> o site e o banco de dados ficam hospedados na
-            Cloudflare, e e-mails de confirmação podem ser enviados pela Resend. Essas empresas tratam os dados
-            apenas para prestar o serviço e podem armazená-los em servidores fora do Brasil, com as salvaguardas
-            previstas na LGPD.
+            <strong>Prestador de serviço de tecnologia:</strong> o site e o banco de dados ficam hospedados na
+            Cloudflare, que trata os dados apenas para prestar o serviço e pode armazená-los em servidores fora do
+            Brasil, com as salvaguardas previstas na LGPD.
           </li>
         </ul>
         <p>Não vendemos nem cedemos seus dados para outros fins.</p>
 
-        <h2>Validação de certificados</h2>
+        <h2>Certificados e validação</h2>
+        <p>
+          O certificado é obtido na página do curso ou na página inicial, informando o CPF. O CPF é enviado por
+          conexão segura e não aparece no endereço da página. O arquivo PDF é montado no seu próprio navegador, a
+          partir dos dados do certificado, e não fica guardado no site.
+        </p>
         <p>
           Cada certificado tem um código de validação. Quem tiver esse código pode consultar, na página pública de
           validação, o nome, o curso, a carga horária, o período e o CPF parcialmente oculto (ex.:

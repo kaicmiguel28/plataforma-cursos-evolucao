@@ -5,3 +5,6 @@ node_modules/
 !.dev.vars.example
 *.log
 .DS_Store
+
+# Gerado por scripts/build-cliente.mjs
+public/js/certificado.js

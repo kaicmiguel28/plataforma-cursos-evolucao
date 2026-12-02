@@ -16,6 +16,8 @@ type Props = {
   aviso?: string;
   /** Formulário de certificado: CPF digitado e erro, se houver. */
   certificado?: { cpf: string; erro: string };
+  /** Origem do site (ex.: https://dominio): ativa a prévia ao compartilhar o link. */
+  origem?: string;
 };
 
 const ROTULO_SITUACAO: Record<EstadoInscricoes, string> = {
@@ -169,7 +171,7 @@ function SecaoCertificado({ curso, estado }: { curso: CursoPublico; estado?: Pro
   );
 }
 
-export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado }: Props) {
+export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado, origem }: Props) {
   const certificadosLiberados = curso.certificados_liberados_em !== null;
   const periodo = periodoCurso(curso);
   const resumo = curso.descricao.split("\n")[0] ?? "";
@@ -178,7 +180,16 @@ export function PaginaCurso({ curso, estado, valores, erros, aviso, certificado 
   return (
     <LayoutSite
       titulo={curso.titulo}
-      descricao={resumo}
+      descricao={resumo || `Curso de formação para ${municipio}, com ${curso.carga_horaria} horas.`}
+      compartilhar={
+        origem
+          ? {
+              origem,
+              caminho: `/curso/${curso.slug}`,
+              imagem: curso.capa_chave ? `/arquivos/${curso.capa_chave}` : undefined,
+            }
+          : undefined
+      }
       cabecalhoSobreposto
       scripts={estado === "abertas" || certificadosLiberados ? ["/js/mascaras.js"] : undefined}
     >

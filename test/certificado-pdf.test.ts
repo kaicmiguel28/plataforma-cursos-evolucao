@@ -2,15 +2,25 @@ import { env } from "cloudflare:workers";
 import { PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
-import { encaixarNome, gerarCertificadoPdf, tamanhoDoNome } from "../src/lib/certificado-pdf";
+import atkinsonBold from "../public/certificado/AtkinsonHyperlegible-Bold.ttf";
+import atkinson from "../public/certificado/AtkinsonHyperlegible-Regular.ttf";
+import soraBold from "../public/certificado/Sora-Bold.ttf";
+import soraExtraBold from "../public/certificado/Sora-ExtraBold.ttf";
+import logoEvolucao from "../public/certificado/logo-evolucao.png";
+import { encaixarNome, gerarCertificadoPdf as gerarComRecursos, tamanhoDoNome } from "../src/lib/certificado-pdf";
 import { assinaturaSecretario, localEData, trechosCertificado } from "../src/lib/texto-certificado";
 import type { Certificado } from "../src/tipos";
 import { ACESSO } from "./acesso-teste";
 import { arquivo, JPEG, PNG } from "./imagens";
 import { salvarImagem, validarImagem } from "../src/lib/arquivos";
-import { criarCurso, garantirMunicipio, inserirInscricao, limparBanco } from "./util";
+import { criarCurso, dadosDoCertificado, garantirMunicipio, inserirInscricao, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
+/** No site, o navegador baixa esses arquivos de /certificado/; aqui vêm importados. */
+const RECURSOS = { soraBold, soraExtraBold, atkinson, atkinsonBold, logoEvolucao };
+const gerarCertificadoPdf = (c: Certificado, url: string, carregar?: Parameters<typeof gerarComRecursos>[3]) =>
+  gerarComRecursos(c, url, RECURSOS, carregar);
+
 const URL_VALIDACAO = "https://exemplo.com.br/validar/ABCD-1234-WXYZ";
 
 function modulos(n: number) {
@@ -344,5 +354,79 @@ describe("liberação dos certificados", () => {
       .bind(insc)
       .first<{ evolucao_assinatura_chave: string | null }>();
     expect(cert!.evolucao_assinatura_chave).toBe(chave);
+  });
+});
+
+describe("página “Seu certificado” (PDF gerado no navegador)", () => {
+  const baixar = (slug: string, cpf: string) =>
+    app.request(
+      `/curso/${slug}/certificado`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: ORIGEM },
+        body: new URLSearchParams({ cpf }).toString(),
+      },
+      env,
+    );
+
+  async function cursoLiberado(nome = "Ana Souza") {
+    const id = await criarCurso({ slug: "c1" });
+    const insc = await inserirInscricao(id, { nome, cpf: "52998224725" });
+    await env.DB.prepare("INSERT INTO conclusoes (inscricao_id, concluinte, marcado_em) VALUES (?, 1, ?)")
+      .bind(insc, new Date().toISOString())
+      .run();
+    await env.DB.prepare("UPDATE cursos SET certificados_liberados_em = ? WHERE id = ?")
+      .bind(new Date().toISOString(), id)
+      .run();
+    return id;
+  }
+
+  it("entrega os dados e o script, sem nada inline (CSP)", async () => {
+    await cursoLiberado();
+    const res = await baixar("c1", "529.982.247-25");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    const html = await res.text();
+    expect(html).toContain('<script src="/js/certificado.js" defer=""></script>');
+    expect(html).toContain("Gerando o PDF do certificado");
+    expect(html).not.toMatch(/\sstyle=|\son[a-z]+=/);
+    // Único <script> sem src é o bloco de dados (não executa).
+    const semSrc = [...html.matchAll(/<script(?![^>]*\ssrc=)([^>]*)>/g)].map((m) => m[1]);
+    expect(semSrc).toEqual([' type="application/json" id="dados-certificado"']);
+  });
+
+  it("nome com </script> não fecha o bloco de dados", async () => {
+    await cursoLiberado("Ana </script><script>alert(1)</script> & Cia");
+    const html = await (await baixar("c1", "52998224725")).text();
+    expect(html).not.toContain("<script>alert(1)");
+    expect(dadosDoCertificado(html).certificado.nome).toBe("Ana </script><script>alert(1)</script> & Cia");
+  });
+
+  it("leva logo e assinaturas do certificado, e o PDF sai igual ao do servidor", async () => {
+    const id = await cursoLiberado();
+    const v = await validarImagem(arquivo(PNG, "logo.png"));
+    if (!v.ok) throw new Error(v.erro);
+    const chave = await salvarImagem(env.DB, v.imagem, new Date().toISOString());
+    await env.DB.prepare("UPDATE municipios SET logo_chave = ?, assinatura_chave = ?, secretario_nome = 'Maria' WHERE id = ?")
+      .bind(chave, chave, await garantirMunicipio())
+      .run();
+
+    const dados = dadosDoCertificado(await (await baixar("c1", "52998224725")).text());
+    expect(Object.keys(dados.imagens)).toEqual([chave]);
+    expect(dados.imagens[chave]!.tipo).toBe("image/png");
+    expect(dados.certificado.curso_titulo).toBe("Curso c1");
+
+    // O navegador faz exatamente isto (src/cliente/certificado.ts).
+    const bytes = Uint8Array.from(atob(dados.imagens[chave]!.base64), (ch) => ch.charCodeAt(0));
+    expect(bytes).toEqual(PNG);
+    const pdf = await abrir(
+      await gerarCertificadoPdf(dados.certificado, dados.urlValidacao, async (k) =>
+        dados.imagens[k] ? { tipo: dados.imagens[k]!.tipo, dados: bytes } : null,
+      ),
+    );
+    expect(pdf.getTitle()).toBe("Certificado — Ana Souza — Curso c1");
+    // Evolução + prefeitura + assinatura do secretário.
+    expect(inventario(pdf).imagens).toBe(3);
+    expect(id).toBeGreaterThan(0);
   });
 });

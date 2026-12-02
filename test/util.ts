@@ -94,3 +94,10 @@ export async function ateBloquear(
   }
   return { tentativas, resposta };
 }
+
+/** Dados do bloco JSON da página "Seu certificado" (o navegador gera o PDF com eles). */
+export function dadosDoCertificado(html: string): import("../src/lib/certificado-pdf").DadosCertificadoNavegador {
+  const m = html.match(/<script type="application\/json" id="dados-certificado">([\s\S]*?)<\/script>/);
+  if (!m) throw new Error("Página sem o bloco de dados do certificado.");
+  return JSON.parse(m[1]!);
+}

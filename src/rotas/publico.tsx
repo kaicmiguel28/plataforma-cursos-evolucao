@@ -4,7 +4,7 @@ import { buscarCertificadoPorCodigo, certificadoDoCursista, listarCertificadosDi
 import { cpfJaInscrito, inscrever } from "../db/inscricoes";
 import { arquivoPublico, buscarMunicipioPorSlug, listarMunicipiosComCursosAbertos } from "../db/municipios";
 import { buscarArquivo, RE_CHAVE } from "../lib/arquivos";
-import { gerarCertificadoPdf } from "../lib/certificado-pdf";
+import type { DadosCertificadoNavegador } from "../lib/certificado-pdf";
 import { formatarCodigo, normalizarCodigo } from "../lib/codigo";
 import { cpfValido, formatarCpf, normalizarCpf } from "../lib/cpf";
 import { agoraIso } from "../lib/datas";
@@ -15,10 +15,17 @@ import { Confirmacao } from "../views/Confirmacao";
 import { PaginaCurso } from "../views/PaginaCurso";
 import { PaginaErro, PaginaPrivacidade } from "../views/Paginas";
 import { PaginaCertificados } from "../views/site/Certificados";
+import { PaginaGerarCertificado } from "../views/site/GerarCertificado";
 import { PaginaInicial } from "../views/site/Home";
 import { PaginaValidar } from "../views/Validar";
 
 export const publico = new Hono<AppEnv>();
+
+function paraBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
 
 const CAMPOS_FORM = ["nome", "cpf", "email", "whatsapp", "escola", "funcao", "aceite_lgpd"] as const;
 
@@ -33,7 +40,13 @@ publico.get("/", async (c) => {
     listarMunicipiosComCursosAbertos(db, agora),
   ]);
   return c.html(
-    <PaginaInicial cursos={cursos} agora={agora} municipios={municipios} municipioAtual={municipioAtual} />,
+    <PaginaInicial
+      cursos={cursos}
+      agora={agora}
+      municipios={municipios}
+      municipioAtual={municipioAtual}
+      origem={new URL(c.req.url).origin}
+    />,
   );
 });
 
@@ -58,7 +71,9 @@ publico.get("/arquivos/:chave", async (c) => {
 publico.get("/curso/:slug", async (c) => {
   const curso = await buscarCursoPublico(c.env.DB, c.req.param("slug"));
   if (!curso) return c.notFound();
-  return c.html(<PaginaCurso curso={curso} estado={estadoInscricoes(curso, agoraIso())} />);
+  return c.html(
+    <PaginaCurso curso={curso} estado={estadoInscricoes(curso, agoraIso())} origem={new URL(c.req.url).origin} />,
+  );
 });
 
 publico.post("/curso/:slug/inscricao", limitarTentativas("inscricao"), async (c) => {
@@ -140,13 +155,24 @@ publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async
     );
   }
 
-  const url = `${new URL(c.req.url).origin}/validar/${formatarCodigo(r.certificado.codigo_validacao)}`;
-  const pdf = await gerarCertificadoPdf(r.certificado, url, (chave) => buscarArquivo(db, chave));
-  return c.body(pdf as Uint8Array<ArrayBuffer>, 200, {
-    "Content-Type": "application/pdf",
-    "Content-Disposition": `attachment; filename="certificado-${curso.slug}.pdf"`,
-    "Cache-Control": "no-store",
-  });
+  // O PDF é gerado no navegador (limite de CPU do Worker): aqui só vão os
+  // dados congelados e as imagens (logo/assinaturas) deste certificado.
+  const cert = r.certificado;
+  const chaves = [cert.logo_municipio_chave, cert.assinatura_secretario_chave, cert.evolucao_assinatura_chave];
+  const imagens: DadosCertificadoNavegador["imagens"] = {};
+  for (const chave of new Set(chaves.filter((k): k is string => !!k))) {
+    const arquivo = await buscarArquivo(db, chave);
+    if (arquivo) imagens[chave] = { tipo: arquivo.tipo, base64: paraBase64(arquivo.dados) };
+  }
+  const dados: DadosCertificadoNavegador = {
+    certificado: cert,
+    urlValidacao: `${new URL(c.req.url).origin}/validar/${formatarCodigo(cert.codigo_validacao)}`,
+    nomeArquivo: `certificado-${curso.slug}.pdf`,
+    imagens,
+  };
+  c.header("Cache-Control", "no-store");
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  return c.html(<PaginaGerarCertificado dados={dados} cursoSlug={curso.slug} cursoTitulo={cert.curso_titulo} />);
 });
 
 /**

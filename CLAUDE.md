@@ -60,7 +60,9 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 - **Cloudflare Workers** com static assets (hospedagem) + **D1** (banco SQLite).
 - **Hono** para as rotas do Worker. Páginas renderizadas no servidor, HTML/CSS simples,
   JavaScript só onde for necessário. Layout responsivo (muitos cursistas usam celular).
-- **pdf-lib** para gerar certificados e a relação em PDF no próprio Worker.
+- **pdf-lib** para os PDFs. O **certificado é gerado no navegador** do cursista
+  (`src/cliente/certificado.ts`, empacotado em `public/js/certificado.js`), porque embutir as
+  fontes passa do limite de 10 ms de CPU do plano gratuito; a relação em PDF é gerada no Worker.
 - **Resend** para e-mail de confirmação (opcional). Atenção: o plano grátis tem limite de
   100 e-mails/dia — o site deve funcionar sem depender do e-mail (confirmação na tela e
   certificado baixado pela página do curso informando CPF).
@@ -93,13 +95,14 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 2. **Painel e relação** — feito.
 3. **Certificados** (modelo provisório) — feito.
 4. ~~Avaliação online~~ — **removida** do escopo (requisitos são controlados fora do site).
-5. **Ajustes de dez/2026** — em andamento, ver `docs/HANDOFF-visual-e-ajustes.md`
-   (aptidão, municípios, módulos, visual imersivo, painel, certificado final).
-6. **Acabamento**: política de privacidade, testes, e publicação quando o cliente autorizar.
+5. **Ajustes de dez/2026** — feito (Etapas 1 a 6 de `docs/HANDOFF-visual-e-ajustes.md`).
+6. **Acabamento** — em andamento: certificado gerado no navegador, política de privacidade,
+   ícone e prévia de compartilhamento feitos; falta a publicação quando o cliente autorizar.
 
 ## Pendências com o cliente
 
-- Layout do certificado: opção 1, 2 ou 3 (`docs/design/certificado-opcao*.html`).
+- Nome e cargo do responsável pela Evolução que assina o certificado.
+- Dados da política de privacidade: encarregado, prazo de guarda e data da versão final.
 - Logo da Evolução em alta resolução e assinatura digitalizada do responsável.
 - Por município: logo da prefeitura, nome e assinatura do(a) secretário(a) de Educação.
 - Confirmar "Sem custo para o cursista" na home; texto "A Evolução"; fotos reais.

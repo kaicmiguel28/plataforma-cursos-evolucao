@@ -1,10 +1,9 @@
 import { env } from "cloudflare:workers";
-import { PDFDocument } from "pdf-lib";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
 import { ACESSO } from "./acesso-teste";
 import { formatarCodigo, gerarCodigo, normalizarCodigo } from "../src/lib/codigo";
-import { criarCurso, inserirInscricao, limparBanco } from "./util";
+import { criarCurso, dadosDoCertificado, inserirInscricao, limparBanco } from "./util";
 
 const ORIGEM = "http://localhost";
 const FORM = { "Content-Type": "application/x-www-form-urlencoded", Origin: ORIGEM };
@@ -68,13 +67,15 @@ describe("download pelo cursista", () => {
 
     expect(await (await app.request("/curso/c2", {}, env)).text()).toContain("Baixar certificado");
 
+    // A resposta é a página que gera o PDF no navegador, com os dados congelados.
     const res = await baixar("c2", "529.982.247-25");
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("application/pdf");
-    expect(res.headers.get("Content-Disposition")).toBe('attachment; filename="certificado-c2.pdf"');
-    const pdf = await PDFDocument.load(new Uint8Array(await res.arrayBuffer()));
-    expect(pdf.getPageCount()).toBe(1);
-    expect(pdf.getTitle()).toContain("Ana Lúcia Gonçalves");
+    expect(res.headers.get("Content-Type")).toContain("text/html");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    const dados = dadosDoCertificado(await res.text());
+    expect(dados.nomeArquivo).toBe("certificado-c2.pdf");
+    expect(dados.certificado.nome).toBe("Ana Lúcia Gonçalves");
+    expect(dados.urlValidacao).toMatch(new RegExp("^http://localhost/validar/[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$"));
 
     const cert = await certificadoDe(insc);
     expect(cert!.codigo_validacao).toMatch(/^[0-9A-Z]{12}$/);

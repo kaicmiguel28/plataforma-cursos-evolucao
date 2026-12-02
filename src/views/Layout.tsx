@@ -23,6 +23,9 @@ export function Layout({ titulo, children, secao = "cursos", scripts }: Props) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{`${titulo} — Painel Evolução`}</title>
         <meta name="robots" content="noindex, nofollow" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="stylesheet" href="/css/fontes.css" />
         <link rel="stylesheet" href="/css/painel.css" />
         {scripts?.map((src) => <script src={src} defer></script>)}

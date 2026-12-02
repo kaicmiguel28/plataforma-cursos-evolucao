@@ -25,9 +25,10 @@ npm run dev                      # http://localhost:8787
 | `npm run db:seed`    | Recarrega os dados de exemplo (apaga os atuais; falha se já houver relação gerada — use `db:resetar`) |
 | `npm run db:resetar` | Apaga o D1 local e recria do zero                  |
 | `npm test`           | Testes (Vitest dentro do runtime do Workers)       |
-| `npm run typecheck`  | Verificação de tipos                               |
+| `npm run typecheck`  | Verificação de tipos (Worker e código do navegador) |
+| `npm run build:cliente` | Empacota o gerador de certificado em `public/js/certificado.js` (roda sozinho antes do `wrangler dev` e do deploy) |
 | `npm run types`      | Regenera `worker-configuration.d.ts` após mudar o `wrangler.jsonc` |
-| `npm run assets`     | Copia as fontes (Sora, Atkinson Hyperlegible) para `public/fonts/` e gera as versões das fotos e da logo (rodar após trocar fotos) |
+| `npm run assets`     | Copia as fontes (Sora, Atkinson Hyperlegible) para `public/fonts/` e gera as versões das fotos, da logo, os ícones do site e a imagem de compartilhamento (rodar após trocar fotos ou logo) |
 
 Não há script de deploy de propósito: nada é publicado até o cliente autorizar.
 
@@ -42,8 +43,22 @@ src/rotas/       rotas públicas e do /admin
 src/views/       páginas em JSX renderizadas no servidor
 src/lib/         CPF, datas (fuso America/Fortaleza), validação, PDFs, Access, limite de tentativas
 src/db/          consultas ao D1
+src/cliente/     código que roda no navegador (gera o PDF do certificado)
+public/certificado/  fontes TTF e logo usadas no PDF do certificado
 test/            testes unitários e de integração
 ```
+
+## Certificado gerado no navegador
+
+O PDF do certificado é montado **no navegador do cursista**, não no Worker. Embutir as fontes
+custa ~100 ms de CPU, e o plano gratuito do Workers permite 10 ms por requisição. O Worker só
+confere o CPF, emite o código e entrega os dados congelados (com logo e assinaturas em base64)
+na página “Seu certificado”; `public/js/certificado.js` baixa as fontes de `public/certificado/`
+e gera o PDF com o mesmo código dos testes (`src/lib/certificado-pdf.ts`).
+
+Limite conhecido: o **PDF da relação de inscritos** (painel) ainda é gerado no Worker e leva
+~20 ms com 100 inscritos e ~50 ms com 300. No plano gratuito ele pode falhar em turmas grandes;
+o XLSX e o CSV ficam bem abaixo do limite.
 
 ## Publicação (somente quando o cliente autorizar)
 
@@ -53,9 +68,11 @@ Tudo fica na conta Cloudflare **do cliente**, com o desenvolvedor como administr
 
 - [ ] Autorização do cliente para publicar
 - [ ] Domínio registrado (registro.br) e com os nameservers apontando para a Cloudflare
-- [ ] Textos em `src/config.ts` preenchidos (instituição, assinaturas, dados da política de
+- [ ] Textos em `src/config.ts` preenchidos (responsável pela Evolução, dados da política de
       privacidade) e `PRIVACIDADE.provisoria` trocado para `false`
-- [ ] Modelo do certificado ajustado com o material do cliente (`src/lib/certificado-pdf.ts`)
+- [ ] Assinatura da Evolução enviada em `/admin/evolucao` (depois de publicar)
+- [ ] Cada município com logo da prefeitura, nome e assinatura do(a) secretário(a) em
+      `/admin/municipios` (o painel avisa o que falta antes de liberar os certificados)
 - [ ] `npm test` e `npm run typecheck` passando
 
 ### 1. Banco de dados
@@ -104,6 +121,8 @@ npx wrangler deploy
 - [ ] `https://seudominio.com.br/admin` pede login do Access; depois do login, o painel abre
 - [ ] Sem login (aba anônima), `/admin` não mostra nada
 - [ ] Página de um curso abre no celular e a inscrição funciona
+- [ ] Certificado de teste gerado e baixado no celular (Android e iPhone)
+- [ ] Link de um curso colado no WhatsApp mostra título e imagem
 - [ ] `/privacidade` sem o aviso de texto provisório
 - [ ] `https://seudominio.com.br/robots.txt` bloqueia `/admin` e `/validar`
 
