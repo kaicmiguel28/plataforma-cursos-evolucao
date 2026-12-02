@@ -47,3 +47,10 @@ await sharp("public/img/marca/logo-evolucao.png")
   .png({ compressionLevel: 9, palette: true })
   .toFile("public/img/marca/logo-evolucao-160.png");
 console.log("Logo reduzida: public/img/marca/logo-evolucao-160.png");
+
+// 4. Logo da Evolução para o certificado em PDF (embutida no Worker).
+await sharp("public/img/marca/logo-evolucao.png")
+  .resize({ height: 260, withoutEnlargement: true })
+  .png({ compressionLevel: 9, palette: true })
+  .toFile("src/assets/logo-evolucao-certificado.png");
+console.log("Logo do certificado: src/assets/logo-evolucao-certificado.png");

@@ -18,7 +18,28 @@ type Props = {
   situacoes: Map<number, SituacaoCertificado>;
   agora: string;
   aviso?: string;
+  /** O que falta para o certificado sair completo (aviso, não bloqueia). */
+  pendencias?: string[];
 };
+
+/**
+ * Itens que faltam para o certificado sair completo. Não impede a liberação:
+ * o certificado sai sem a logo/assinatura ausente.
+ */
+export function pendenciasCertificado(
+  municipio: { nome: string; secretario_nome: string | null; logo_chave: string | null; assinatura_chave: string | null } | null,
+  assinaturaEvolucao: string | null,
+): string[] {
+  const p: string[] = [];
+  if (!municipio) p.push("município do curso não cadastrado (sem logo, secretário(a) e assinatura)");
+  else {
+    if (!municipio.logo_chave) p.push(`logo da prefeitura de ${municipio.nome}`);
+    if (!municipio.secretario_nome?.trim()) p.push(`nome do(a) secretário(a) de ${municipio.nome}`);
+    if (!municipio.assinatura_chave) p.push(`assinatura do(a) secretário(a) de ${municipio.nome}`);
+  }
+  if (!assinaturaEvolucao) p.push("assinatura do responsável pela Evolução");
+  return p;
+}
 
 function formatarTelefone(d: string): string {
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
@@ -159,7 +180,39 @@ function AvisoRegraAntiga({ curso }: { curso: CursoComTotal }) {
   );
 }
 
-function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situacoes: Map<number, SituacaoCertificado> }) {
+function AvisoPendencias({ pendencias, curso }: { pendencias: string[]; curso: CursoComTotal }) {
+  if (pendencias.length === 0) return null;
+  return (
+    <div class="alerta" id="pendencias-certificado">
+      <p>
+        <strong>Antes de liberar, confira:</strong> o certificado sairá sem
+      </p>
+      <ul>
+        {pendencias.map((p) => (
+          <li>{p}</li>
+        ))}
+      </ul>
+      <p>
+        {curso.municipio_id ? (
+          <a href={`/admin/municipios/${curso.municipio_id}/editar`}>Editar o município</a>
+        ) : (
+          <a href={`/admin/cursos/${curso.id}/editar`}>Editar o curso</a>
+        )}{" "}
+        · <a href="/admin/evolucao">Assinatura da Evolução</a>. Os dados ficam congelados na emissão.
+      </p>
+    </div>
+  );
+}
+
+function SecaoCertificados({
+  curso,
+  situacoes,
+  pendencias,
+}: {
+  curso: CursoComTotal;
+  situacoes: Map<number, SituacaoCertificado>;
+  pendencias: string[];
+}) {
   const t = contarCertificados(situacoes);
   const regraAptos = curso.regra_certificado === REGRA_PADRAO;
   const base = `/admin/cursos/${curso.id}/certificados`;
@@ -215,6 +268,7 @@ function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situaco
         </>
       ) : (
         <form method="post" action={`${base}/liberar`} class="acao-confirmada">
+          <AvisoPendencias pendencias={pendencias} curso={curso} />
           <p class="dica">
             Ao liberar, o sistema emite os certificados de quem está apto e o download passa a aparecer no site. Nome,
             curso, carga horária, período, módulos e assinaturas ficam congelados na emissão: confira antes.
@@ -232,7 +286,7 @@ function SecaoCertificados({ curso, situacoes }: { curso: CursoComTotal; situaco
   );
 }
 
-export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, situacoes, agora, aviso }: Props) {
+export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, situacoes, agora, aviso, pendencias = [] }: Props) {
   const estado = estadoInscricoes(curso, agora);
   const base = `/admin/cursos/${curso.id}`;
   const marcarAptos = curso.regra_certificado === REGRA_PADRAO;
@@ -441,7 +495,7 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
 
       <div class="lado-a-lado">
         <SecaoRelacoes curso={curso} relacoes={relacoes} estado={estado} />
-        <SecaoCertificados curso={curso} situacoes={situacoes} />
+        <SecaoCertificados curso={curso} situacoes={situacoes} pendencias={pendencias} />
       </div>
     </Layout>
   );

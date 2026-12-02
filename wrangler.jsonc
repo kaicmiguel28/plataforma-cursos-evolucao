@@ -11,6 +11,10 @@
   "workers_dev": false,
   "preview_urls": false,
 
+  // Fontes e imagens usadas DENTRO do Worker (PDF do certificado) são
+  // importadas como dados binários (ArrayBuffer). Ver src/assets/.
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf", "**/*.png"], "fallthrough": true }],
+
   // Arquivos em public/ (CSS, JS, imagens) são servidos direto pela Cloudflare.
   "assets": {
     "directory": "./public"

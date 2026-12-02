@@ -1,5 +1,6 @@
 import { gerarCodigo } from "../lib/codigo";
 import { EVOLUCAO } from "../config";
+import { lerConfig } from "./configuracoes";
 import type { Certificado, Curso, Inscricao, Municipio, RegraCertificado } from "../tipos";
 
 /**
@@ -70,10 +71,11 @@ type DadosCongelados = {
   assinatura_secretario_chave: string | null;
   evolucao_assinante_nome: string;
   evolucao_assinante_cargo: string;
+  evolucao_assinatura_chave: string | null;
 };
 
 async function lerDadosCongelados(db: D1Database, curso: Curso): Promise<DadosCongelados> {
-  const [modulos, municipio] = await Promise.all([
+  const [modulos, municipio, assinaturaEvolucao] = await Promise.all([
     db
       .prepare("SELECT ordem, tema, carga_horaria FROM modulos WHERE curso_id = ? ORDER BY ordem")
       .bind(curso.id)
@@ -81,6 +83,7 @@ async function lerDadosCongelados(db: D1Database, curso: Curso): Promise<DadosCo
     curso.municipio_id === null
       ? Promise.resolve(null)
       : db.prepare("SELECT * FROM municipios WHERE id = ?").bind(curso.municipio_id).first<Municipio>(),
+    lerConfig(db, "evolucao_assinatura_chave"),
   ]);
   return {
     modulos: JSON.stringify(modulos.results),
@@ -92,6 +95,7 @@ async function lerDadosCongelados(db: D1Database, curso: Curso): Promise<DadosCo
     assinatura_secretario_chave: municipio?.assinatura_chave ?? null,
     evolucao_assinante_nome: EVOLUCAO.assinatura.nome,
     evolucao_assinante_cargo: EVOLUCAO.assinatura.cargo,
+    evolucao_assinatura_chave: assinaturaEvolucao,
   };
 }
 
@@ -105,6 +109,7 @@ const COLUNAS_CONGELADAS = [
   "assinatura_secretario_chave",
   "evolucao_assinante_nome",
   "evolucao_assinante_cargo",
+  "evolucao_assinatura_chave",
 ] as const satisfies readonly (keyof DadosCongelados)[];
 
 /** Cria o certificado (dados congelados). Se já existir, devolve o existente. */

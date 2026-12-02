@@ -16,6 +16,8 @@ import { buscarRelacao, filtrarInscricoes, gerarRelacao, listarInscricoes, lista
 import { validarTokenAcesso } from "../lib/acesso";
 import { buscarArquivo, RE_CHAVE, salvarImagem, validarImagem, type ImagemValida } from "../lib/arquivos";
 import { municipiosAdmin } from "./municipios";
+import { definirConfig, lerConfig } from "../db/configuracoes";
+import { PaginaEvolucao } from "../views/admin/Evolucao";
 import { agoraIso } from "../lib/datas";
 import { nomeArquivo } from "../lib/exportar/colunas";
 import { gerarCsv } from "../lib/exportar/csv";
@@ -29,7 +31,7 @@ import {
   type CursoPainel,
   type Filtros,
 } from "../views/admin/Cursos";
-import { PaginaInscritos } from "../views/admin/Inscritos";
+import { PaginaInscritos, pendenciasCertificado } from "../views/admin/Inscritos";
 import {
   linhasModulos,
   textoLongo,
@@ -77,6 +79,39 @@ const exigirAcesso = createMiddleware<AppEnv>(async (c, next) => {
 export const admin = new Hono<AppEnv>();
 admin.use("*", exigirAcesso);
 admin.route("/municipios", municipiosAdmin);
+
+// Dados da Evolução no certificado (hoje: a assinatura digitalizada).
+admin.get("/evolucao", async (c) =>
+  c.html(
+    <PaginaEvolucao
+      assinaturaChave={await lerConfig(c.env.DB, "evolucao_assinatura_chave")}
+      aviso={c.req.query("ok") === "salvo" ? "Alterações salvas." : undefined}
+    />,
+  ),
+);
+
+admin.post(
+  "/evolucao",
+  bodyLimit({
+    maxSize: 2 * 1024 * 1024,
+    onError: (c) =>
+      c.html(<PaginaErro titulo="Arquivo grande demais" mensagem="A assinatura pode ter no máximo 1 MB." />, 413),
+  }),
+  async (c) => {
+    const db = c.env.DB;
+    const form = await c.req.parseBody();
+    const atual = await lerConfig(db, "evolucao_assinatura_chave");
+    const arquivo = form.assinatura;
+    if (arquivo instanceof File && arquivo.size > 0) {
+      const v = await validarImagem(arquivo);
+      if (!v.ok) return c.html(<PaginaEvolucao assinaturaChave={atual} erro={v.erro} />, 422);
+      await definirConfig(db, "evolucao_assinatura_chave", await salvarImagem(db, v.imagem, agoraIso()));
+    } else if (texto(form, "remover_assinatura") === "1") {
+      await definirConfig(db, "evolucao_assinatura_chave", null);
+    }
+    return c.redirect("/admin/evolucao?ok=salvo", 303);
+  },
+);
 
 // Imagens guardadas (logos e assinaturas), só para o painel.
 admin.get("/arquivos/:chave", async (c) => {
@@ -275,7 +310,12 @@ admin.get("/cursos/:id{[0-9]+}/inscritos", async (c) => {
   const busca = (c.req.query("q") ?? "").slice(0, 100);
   const todas = await listarInscricoes(db, curso.id);
   const ordem = new Map(todas.map((i, indice) => [i.id, indice + 1]));
-  const [relacoes, situacoes] = await Promise.all([listarRelacoes(db, curso.id), situacaoCertificados(db, curso)]);
+  const [relacoes, situacoes, municipio, assinaturaEvolucao] = await Promise.all([
+    listarRelacoes(db, curso.id),
+    situacaoCertificados(db, curso),
+    curso.municipio_id ? buscarMunicipio(db, curso.municipio_id) : Promise.resolve(null),
+    lerConfig(db, "evolucao_assinatura_chave"),
+  ]);
 
   return c.html(
     <PaginaInscritos
@@ -287,6 +327,7 @@ admin.get("/cursos/:id{[0-9]+}/inscritos", async (c) => {
       situacoes={situacoes}
       agora={agoraIso()}
       aviso={AVISOS_INSCRITOS[c.req.query("ok") ?? ""]}
+      pendencias={pendenciasCertificado(municipio, assinaturaEvolucao)}
     />,
   );
 });

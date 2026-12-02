@@ -16,12 +16,8 @@ export const EVOLUCAO = {
   assinatura: {
     nome: "[Nome do responsável pela Evolução]",
     cargo: "[Cargo]",
-    /**
-     * Assinatura digitalizada (ainda não recebida). Fica em src/assets/, FORA
-     * de public/, para não ser baixável pelo site: será embutida no PDF do
-     * certificado (Etapa 6), como as assinaturas dos secretários.
-     */
-    arquivo: "src/assets/assinatura-evolucao.png",
+    // A assinatura digitalizada é enviada pelo painel (/admin/evolucao) e
+    // guardada no D1, fora do site público (só aparece no PDF).
   },
 };
 
@@ -48,13 +44,3 @@ export const PRIVACIDADE = {
   /** Enquanto true, a página mostra o aviso de texto provisório. */
   provisoria: true,
 };
-
-/**
- * Certificado (modelo provisório até a Etapa 6, quando entram as
- * assinaturas do secretário do município e da Evolução).
- */
-export const EMISSOR_CERTIFICADO = EVOLUCAO.nome;
-export const ASSINATURAS_CERTIFICADO: { nome: string; cargo: string }[] = [
-  { nome: "[Secretário(a) de Educação do município]", cargo: "Secretário(a) Municipal de Educação" },
-  { nome: EVOLUCAO.assinatura.nome, cargo: EVOLUCAO.nome },
-];

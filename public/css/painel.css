@@ -663,6 +663,16 @@ main:focus {
   background: var(--aviso-fundo);
   color: var(--aviso);
 }
+.alerta p {
+  margin: 0;
+}
+.alerta ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+.alerta a {
+  color: inherit;
+}
 .alerta-erro {
   background: var(--erro-fundo);
   color: var(--erro);
@@ -944,4 +954,10 @@ label.campo-check {
 /* Formulário de filtros ocupa o espaço livre do cabeçalho do cartão. */
 .cartao-cabeca .filtros {
   flex: 1 1 560px;
+}
+
+.texto-normal {
+  font-family: var(--corpo) !important;
+  font-size: 17px !important;
+  font-weight: 700;
 }

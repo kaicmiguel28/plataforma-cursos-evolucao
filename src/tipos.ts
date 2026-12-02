@@ -96,6 +96,7 @@ export type Certificado = {
   assinatura_secretario_chave: string | null;
   evolucao_assinante_nome: string | null;
   evolucao_assinante_cargo: string | null;
+  evolucao_assinatura_chave: string | null;
 };
 
 export type Inscricao = {

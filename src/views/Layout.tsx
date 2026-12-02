@@ -6,7 +6,7 @@ type Props = {
   /** Compatibilidade: todo uso deste layout é no painel. */
   admin?: boolean;
   /** Item do menu marcado como página atual. */
-  secao?: "cursos" | "municipios";
+  secao?: "cursos" | "municipios" | "evolucao";
   scripts?: string[];
 };
 
@@ -45,6 +45,9 @@ export function Layout({ titulo, children, secao = "cursos", scripts }: Props) {
               </a>
               <a href="/admin/municipios" aria-current={atual("municipios")}>
                 Municípios
+              </a>
+              <a href="/admin/evolucao" aria-current={atual("evolucao")}>
+                Evolução
               </a>
               <a href="/" target="_blank" rel="noopener" class="link-externo">
                 Ver site

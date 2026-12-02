@@ -130,7 +130,7 @@ function CampoArquivo({
       <input id={campo} name={campo} type="file" accept="image/png,image/jpeg" />
       <small class="dica">
         {chave ? "Envie um arquivo só se quiser trocar. " : ""}
-        {dica} PNG ou JPEG, até 1 MB.
+        {dica} PNG ou JPEG, de preferência até 300 KB (máximo 1 MB).
       </small>
       {erro && <small class="erro">{erro}</small>}
     </div>

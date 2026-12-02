@@ -15,6 +15,7 @@ export async function limparBanco(): Promise<void> {
     env.DB.prepare("DELETE FROM inscricoes"),
     env.DB.prepare("DELETE FROM cursos"),
     env.DB.prepare("DELETE FROM municipios"),
+    env.DB.prepare("DELETE FROM configuracoes"),
     env.DB.prepare(
       `CREATE TRIGGER relacoes_sem_delete BEFORE DELETE ON relacoes
        BEGIN SELECT RAISE(ABORT, 'relação congelada não pode ser excluída'); END`,

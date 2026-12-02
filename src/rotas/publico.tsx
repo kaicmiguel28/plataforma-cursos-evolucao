@@ -141,7 +141,7 @@ publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async
   }
 
   const url = `${new URL(c.req.url).origin}/validar/${formatarCodigo(r.certificado.codigo_validacao)}`;
-  const pdf = await gerarCertificadoPdf(r.certificado, url);
+  const pdf = await gerarCertificadoPdf(r.certificado, url, (chave) => buscarArquivo(db, chave));
   return c.body(pdf as Uint8Array<ArrayBuffer>, 200, {
     "Content-Type": "application/pdf",
     "Content-Disposition": `attachment; filename="certificado-${curso.slug}.pdf"`,
