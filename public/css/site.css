@@ -978,6 +978,47 @@ a:hover {
 .sobre-texto p {
   color: #dceaf3;
 }
+.sobre-areas {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 560px) {
+  .sobre-areas {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.sobre-areas li {
+  position: relative;
+  padding-left: 30px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.sobre-areas li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--celeste);
+  /* Marca de "check" desenhada com bordas (sem imagem). */
+  box-shadow: inset 0 0 0 5px var(--celeste);
+}
+.sobre-areas li::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: calc(0.15em + 4px);
+  width: 5px;
+  height: 9px;
+  border: solid #07192a;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
 @media (min-width: 861px) {
   .sobre::after {
     background: linear-gradient(270deg, rgba(7, 25, 42, 0.95) 0%, rgba(7, 25, 42, 0.88) 42%, rgba(7, 25, 42, 0.2) 75%);

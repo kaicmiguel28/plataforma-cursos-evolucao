@@ -26,6 +26,6 @@ describe("fontes e imagens embutidas no Worker", () => {
   it("a logo da Evolução para o certificado é um PNG válido", async () => {
     const doc = await PDFDocument.create();
     const img = await doc.embedPng(logo);
-    expect(img.height).toBe(260);
+    expect(img.height).toBe(300);
   });
 });

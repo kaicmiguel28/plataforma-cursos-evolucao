@@ -63,3 +63,34 @@ describe("política de privacidade", () => {
     expect(html).not.toContain("Resend");
   });
 });
+
+describe("material do cliente (dez/2026)", () => {
+  it("home: seção A Evolução com o texto e as quatro áreas de atuação", async () => {
+    const html = await (await get("/")).text();
+    expect(html).toContain("Estratégia e inovação para a educação municipal");
+    expect(html).toContain("gestão pública educacional, planejamento estratégico e suporte técnico contínuo");
+    expect(html).not.toContain("[Texto curto");
+    const areas = html.match(/<ul class="sobre-areas"[^>]*>([\s\S]*?)<\/ul>/);
+    expect(areas).not.toBeNull();
+    const lista = areas?.[1] ?? "";
+    expect(lista.match(/<li>/g)).toHaveLength(4);
+    expect(lista).toContain("Gestão completa dos programas federais");
+  });
+
+  it("rodapé: e-mail e WhatsApp com link wa.me", async () => {
+    await criarCurso({ slug: "c1" });
+    for (const caminho of ["/", "/curso/c1", "/privacidade"]) {
+      const html = await (await get(caminho)).text();
+      expect(html).toContain('href="mailto:evolucao.consultoria.net@gmail.com"');
+      expect(html).toContain('href="https://wa.me/5583987391777"');
+      expect(html).toContain("(83) 98739-1777");
+    }
+  });
+
+  it("logo do topo aponta para a versão de 160 px com as proporções novas", async () => {
+    const html = await (await get("/")).text();
+    expect(html).toContain('src="/img/marca/logo-evolucao-160.png"');
+    expect(html).toMatch(/logo-evolucao-160\.png" alt="[^"]+" width="75" height="56"/);
+    expect(html).toMatch(/logo-evolucao-160\.png" alt="Evolução" width="59" height="44"/);
+  });
+});

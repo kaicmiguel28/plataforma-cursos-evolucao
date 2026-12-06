@@ -10,6 +10,10 @@ export const EVOLUCAO = {
   cnpj: "47.918.549/0001-23",
   endereco: "Rua Professora Genuína Pessoa, 519, Gurjão-PB",
   email: "evolucao.consultoria.net@gmail.com",
+  /** Telefone/WhatsApp (documento "Quem Somos", dez/2026). */
+  whatsapp: "(83) 98739-1777",
+  /** Link que abre a conversa no WhatsApp (DDI 55 + DDD + número). */
+  whatsappLink: "https://wa.me/5583987391777",
   /** Arquivo estático público (já existe). */
   logo: "/img/marca/logo-evolucao.png",
   /** Quem assina pela Evolução no certificado. */
@@ -25,9 +29,16 @@ export const EVOLUCAO = {
 export const HOME = {
   /** PENDENTE: confirmar com o cliente. `false` esconde a frase. */
   mostrarSemCusto: true,
-  /** PENDENTE: texto definitivo "A Evolução", enviado pelo cliente. */
-  sobreTitulo: "Consultoria e assessoria educacional para redes municipais",
-  sobreTexto: "[Texto curto sobre a Evolução: quem é, há quanto tempo atua e com quais redes trabalha. A ser enviado pelo cliente.]",
+  /** Seção "A Evolução" (resumo do documento "Quem Somos" enviado pelo cliente, dez/2026). */
+  sobreTitulo: "Estratégia e inovação para a educação municipal",
+  sobreTexto:
+    "A Evolução Consultoria & Assessoria Educacional é especializada em gestão pública educacional, planejamento estratégico e suporte técnico contínuo às Prefeituras e Secretarias Municipais de Educação. Acompanha prefeitos, dirigentes e equipes técnicas na gestão dos programas federais e no planejamento das políticas educacionais, transformando recursos em benefícios reais para as escolas.",
+  sobreAreas: [
+    "Gestão completa dos programas federais",
+    "Suporte à gestão e às políticas educacionais",
+    "Planejamento estratégico e conformidade legal",
+    "Desenvolvimento profissional e resultados",
+  ],
 };
 
 /**

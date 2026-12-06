@@ -98,7 +98,7 @@ export function LayoutSite({
         <header class={cabecalhoSobreposto ? "cabecalho cabecalho--sobreposto" : "cabecalho"}>
           <div class="ct cabecalho-conteudo">
             <a href="/" class="selo-logo">
-              <img src={LOGO} alt={`${EVOLUCAO.nome} — página inicial`} width={71} height={56} />
+              <img src={LOGO} alt={`${EVOLUCAO.nome} — página inicial`} width={75} height={56} />
             </a>
             <nav class="nav-desktop" aria-label="Principal">
               <Links />
@@ -124,10 +124,16 @@ export function LayoutSite({
           <div class="ct">
             <div class="marca">
               <span class="selo-logo">
-                <img src={LOGO} alt="Evolução" width={56} height={44} loading="lazy" />
+                <img src={LOGO} alt="Evolução" width={59} height={44} loading="lazy" />
               </span>
               <span>
                 Contato: <a href={`mailto:${EVOLUCAO.email}`}>{EVOLUCAO.email}</a>
+              </span>
+              <span>
+                WhatsApp:{" "}
+                <a href={EVOLUCAO.whatsappLink} target="_blank" rel="noopener">
+                  {EVOLUCAO.whatsapp}
+                </a>
               </span>
             </div>
             <nav aria-label="Rodapé">

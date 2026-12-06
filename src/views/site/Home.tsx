@@ -346,6 +346,11 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
             <span class="sobretitulo">A Evolução</span>
             <h2>{HOME.sobreTitulo}</h2>
             <p>{HOME.sobreTexto}</p>
+            <ul class="sobre-areas" aria-label="Áreas de atuação">
+              {HOME.sobreAreas.map((area) => (
+                <li>{area}</li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>

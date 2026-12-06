@@ -41,16 +41,20 @@ for (const arquivo of originais) {
 }
 console.log(`Fotos geradas: ${originais.join(", ")}`);
 
-// 3. Logo da Evolução em tamanho de cabeçalho/rodapé (a original tem ~280 KB).
+// Logos de origem (convertidas do vetor docs/marca/logo-evolucao-vetorial.pdf):
+//   public/img/marca/logo-evolucao.png           sem a frase, para tamanhos pequenos
+//   public/img/marca/logo-evolucao-completa.png  com "Estratégia e Inovação"
+//
+// 3. Logo da Evolução em tamanho de cabeçalho/rodapé (sem a frase: ilegível tão pequena).
 await sharp("public/img/marca/logo-evolucao.png")
   .resize({ height: 160, withoutEnlargement: true })
   .png({ compressionLevel: 9, palette: true })
   .toFile("public/img/marca/logo-evolucao-160.png");
 console.log("Logo reduzida: public/img/marca/logo-evolucao-160.png");
 
-// 4. Logo da Evolução para o certificado em PDF (baixada pelo navegador, que gera o PDF).
-await sharp("public/img/marca/logo-evolucao.png")
-  .resize({ height: 260, withoutEnlargement: true })
+// 4. Logo da Evolução para o certificado em PDF (completa; baixada pelo navegador, que gera o PDF).
+await sharp("public/img/marca/logo-evolucao-completa.png")
+  .resize({ height: 300, withoutEnlargement: true })
   .png({ compressionLevel: 9, palette: true })
   .toFile("public/certificado/logo-evolucao.png");
 console.log("Logo do certificado: public/certificado/logo-evolucao.png");
@@ -74,7 +78,7 @@ console.log("Ícones: public/favicon.svg, public/favicon-48.png, public/apple-to
 
 // 6. Imagem padrão de compartilhamento (prévia do link no WhatsApp etc.):
 //    foto da home escurecida + cartão branco com a logo. 1200 × 630.
-const logoCartao = await sharp("public/img/marca/logo-evolucao.png").resize({ height: 220 }).png().toBuffer();
+const logoCartao = await sharp("public/img/marca/logo-evolucao-completa.png").resize({ height: 240 }).png().toBuffer();
 const { width: logoL } = await sharp(logoCartao).metadata();
 const cartaoL = logoL + 120;
 await sharp("public/img/fotos/professora.jpg")
@@ -85,7 +89,7 @@ await sharp("public/img/fotos/professora.jpg")
         `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#07192A" fill-opacity="0.72"/><rect x="${(1200 - cartaoL) / 2}" y="165" width="${cartaoL}" height="300" rx="36" fill="#FFFFFF"/></svg>`,
       ),
     },
-    { input: logoCartao, top: 205, left: Math.round((1200 - logoL) / 2) },
+    { input: logoCartao, top: 195, left: Math.round((1200 - logoL) / 2) },
   ])
   .jpeg({ quality: 82, mozjpeg: true })
   .toFile("public/img/compartilhar.jpg");

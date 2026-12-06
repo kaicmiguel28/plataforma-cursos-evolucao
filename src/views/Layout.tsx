@@ -38,7 +38,7 @@ export function Layout({ titulo, children, secao = "cursos", scripts }: Props) {
           <div class="container topo-conteudo">
             <a href="/admin" class="marca">
               <span class="selo">
-                <img src="/img/marca/logo-evolucao-160.png" alt="Evolução" width={51} height={40} />
+                <img src="/img/marca/logo-evolucao-160.png" alt="Evolução" width={53} height={40} />
               </span>
               Painel
             </a>
