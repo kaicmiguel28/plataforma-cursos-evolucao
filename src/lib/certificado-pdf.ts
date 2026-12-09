@@ -474,7 +474,7 @@ async function frente(
   // ---- Rodapé: dados da Evolução | código + QR.
   linhaHorizontal(p, 80, 1043, 700, 1, C.linha);
   texto(p, `${EVOLUCAO.nome} · CNPJ ${EVOLUCAO.cnpj}`, 80, { base: 727, tamanho: 13, fonte: f.negrito });
-  texto(p, `${EVOLUCAO.endereco.replace(/, (?=[^,]*$)/, " · ")} · ${EVOLUCAO.email}`, 80, {
+  texto(p, `${EVOLUCAO.endereco.replace(/, (?!\d)/g, " · ")} · ${EVOLUCAO.email}`, 80, {
     base: 746,
     tamanho: 13,
     fonte: f.normal,
