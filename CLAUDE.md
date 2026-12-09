@@ -21,8 +21,10 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
    data/hora de geração) e em planilha (CSV/XLSX). O cliente apresenta essa relação ao
    município como comprovante para receber o pagamento por cursista.
 4. **Aptidão ao certificado**: avaliação e requisitos são feitos **fora do site**; o admin
-   marca manualmente, por curso, quem está apto. Não há avaliação online nem importação de
-   planilha (por enquanto).
+   marca manualmente, por curso, quem está apto. Para curso já realizado, o painel importa a
+   lista de aprovados colada da planilha (só nome e CPF, `origem = importada`).
+   Opcionalmente o curso exige um **questionário de satisfação** (definido em
+   `src/questionarios.ts`) que só o apto vê e responde antes de baixar o certificado.
 5. **Certificado automático**: PDF com nome, CPF, curso, carga horária, período, código de
    validação único e assinaturas/modelo fornecidos pelo cliente.
 6. **Página pública de validação**: `/validar/<codigo>` confirma se o certificado é autêntico.
@@ -47,6 +49,8 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 - **Regra do certificado**: só recebe quem o admin marcar como **apto** (`concluinte_marcado`),
   pois o certificado diz "concluiu com aproveitamento". As regras `todos_inscritos` e
   `avaliacao_respondida` existem no banco por compatibilidade, mas saem do formulário.
+- **Questionário**: com `cursos.questionario` preenchido, o certificado só é emitido depois
+  da resposta (tabela `avaliacoes`); as respostas não identificam o cursista no painel/CSV.
 - Não há frequência mínima por enquanto. Formato do curso (presencial/online) ainda indefinido.
 
 ## Privacidade (LGPD)

@@ -1,3 +1,4 @@
+import { buscarQuestionario } from "../questionarios";
 import { cpfValido, normalizarCpf } from "./cpf";
 import { dataValida, localParaUtcIso } from "./datas";
 import { gerarSlug } from "./texto";
@@ -109,6 +110,7 @@ export type CampoCurso =
   | "data_fim_curso"
   | "vagas"
   | "texto_certificado"
+  | "questionario"
   | "modulos"
   | "capa";
 
@@ -130,6 +132,8 @@ export type DadosCurso = {
   /** Sempre REGRA_PADRAO: o formulário não oferece outra regra. */
   regra_certificado: RegraCertificado;
   texto_certificado: string | null;
+  /** Id de src/questionarios.ts ou null (sem questionário). */
+  questionario: string | null;
   /** Preenchido pela rota (upload). */
   capa_chave: string | null;
   ativo: number;
@@ -191,6 +195,9 @@ export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> 
   if (textoCertificado && textoCertificado.length > LIMITE_TEXTO_CERTIFICADO)
     erros.texto_certificado = `Máximo de ${LIMITE_TEXTO_CERTIFICADO} caracteres (hoje: ${textoCertificado.length}).`;
 
+  const questionario = texto(form, "questionario") || null;
+  if (questionario && !buscarQuestionario(questionario)) erros.questionario = "Questionário desconhecido.";
+
   const ativo = texto(form, "ativo") === "1" ? 1 : 0;
 
   if (Object.keys(erros).length > 0) return { ok: false, erros };
@@ -210,6 +217,7 @@ export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> 
       // Ignora qualquer regra enviada: cursos novos e editados usam "apto".
       regra_certificado: REGRA_PADRAO,
       texto_certificado: textoCertificado,
+      questionario,
       ativo,
     },
   };

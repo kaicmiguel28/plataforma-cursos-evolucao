@@ -82,6 +82,7 @@ const COLUNAS = [
   "vagas",
   "regra_certificado",
   "texto_certificado",
+  "questionario",
   "capa_chave",
   "ativo",
 ] as const satisfies readonly (keyof DadosCurso)[];

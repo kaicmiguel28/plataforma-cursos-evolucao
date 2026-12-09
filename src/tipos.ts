@@ -58,6 +58,8 @@ export type Curso = {
   atualizado_em: string;
   /** NULL = certificados ainda não liberados pelo admin. */
   certificados_liberados_em: string | null;
+  /** Id do questionário obrigatório antes do certificado (src/questionarios.ts); NULL = sem questionário. */
+  questionario: string | null;
 };
 
 export type Municipio = {
@@ -104,13 +106,19 @@ export type Inscricao = {
   curso_id: number;
   nome: string;
   cpf: string;
-  email: string;
-  whatsapp: string;
-  escola: string;
-  funcao: string;
-  aceite_lgpd_em: string;
+  // NULL só em inscrições importadas (origem "importada"): a planilha traz só nome e CPF.
+  email: string | null;
+  whatsapp: string | null;
+  escola: string | null;
+  funcao: string | null;
+  /** Importados: preenchido quando aceitam a política, ao responder o questionário. */
+  aceite_lgpd_em: string | null;
   criado_em: string;
+  origem: OrigemInscricao;
 };
+
+/** "site" = formulário de inscrição; "importada" = lista enviada pelo cliente (curso já realizado). */
+export type OrigemInscricao = "site" | "importada";
 
 /** Situação das inscrições de um curso num dado momento. */
 export type EstadoInscricoes = "em_breve" | "abertas" | "encerradas" | "esgotadas";

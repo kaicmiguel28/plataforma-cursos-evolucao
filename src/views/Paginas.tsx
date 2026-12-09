@@ -35,6 +35,14 @@ export function PaginaPrivacidade() {
             <strong>Ao fim do curso:</strong> a indicação de que você está apto a receber o certificado. A
             avaliação e os demais requisitos são feitos presencialmente, fora do site.
           </li>
+          <li>
+            <strong>Avaliação do curso:</strong> quando o curso pede, as respostas ao questionário de satisfação
+            respondido antes de baixar o certificado.
+          </li>
+          <li>
+            <strong>Cursos realizados antes da inscrição pelo site:</strong> nome e CPF de quem concluiu, a partir da
+            lista de frequência do curso, apenas para liberar o certificado.
+          </li>
         </ul>
         <p>Não coletamos dados sensíveis (como saúde, religião ou origem racial).</p>
 
@@ -51,6 +59,10 @@ export function PaginaPrivacidade() {
           <li>
             Registrar se você está apto, emitir seu certificado e permitir que terceiros confirmem a autenticidade dele
             — execução do serviço solicitado (art. 7º, V).
+          </li>
+          <li>
+            Avaliar a qualidade dos cursos a partir do questionário de satisfação — legítimo interesse (art. 7º, IX).
+            As respostas são analisadas em conjunto, sem identificar quem respondeu, e não aparecem no certificado.
           </li>
         </ul>
 

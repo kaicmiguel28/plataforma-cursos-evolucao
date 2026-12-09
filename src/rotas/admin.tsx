@@ -18,9 +18,14 @@ import { buscarArquivo, RE_CHAVE, salvarImagem, validarImagem, type ImagemValida
 import { municipiosAdmin } from "./municipios";
 import { definirConfig, lerConfig } from "../db/configuracoes";
 import { PaginaEvolucao } from "../views/admin/Evolucao";
-import { agoraIso } from "../lib/datas";
+import { agoraIso, formatarDataHora } from "../lib/datas";
 import { nomeArquivo } from "../lib/exportar/colunas";
-import { gerarCsv } from "../lib/exportar/csv";
+import { gerarCsv, linhasParaCsv } from "../lib/exportar/csv";
+import { LIMITE_LINHAS_IMPORTACAO, lerListaCursistas } from "../lib/importacao";
+import { buscarQuestionario, resumirRespostas } from "../questionarios";
+import { listarRespostas } from "../db/avaliacoes";
+import { importarCursistas } from "../db/inscricoes";
+import { PaginaImportar, PaginaRespostas } from "../views/admin/Questionario";
 import { gerarXlsx } from "../lib/exportar/xlsx";
 import {
   filtrarCursos,
@@ -389,6 +394,99 @@ admin.post("/cursos/:id{[0-9]+}/certificados/:acao{liberar|suspender}", async (c
   }
   await definirLiberacao(db, curso.id, null);
   return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=suspensos#certificados`, 303);
+});
+
+// ---------------------------------------------------------------------------
+// Importação de cursistas (lista colada) e respostas do questionário
+// ---------------------------------------------------------------------------
+
+admin.get("/cursos/:id{[0-9]+}/importar", async (c) => {
+  const curso = await buscarCursoPorId(c.env.DB, Number(c.req.param("id")));
+  if (!curso) return c.notFound();
+  return c.html(<PaginaImportar curso={curso} />);
+});
+
+admin.post(
+  "/cursos/:id{[0-9]+}/importar",
+  bodyLimit({
+    maxSize: 512 * 1024,
+    onError: (c) => c.html(<PaginaErro titulo="Lista grande demais" mensagem="Envie a lista em partes menores." />, 413),
+  }),
+  async (c) => {
+    const db = c.env.DB;
+    const curso = await buscarCursoPorId(db, Number(c.req.param("id")));
+    if (!curso) return c.notFound();
+
+    const form = await c.req.parseBody();
+    const bruto = typeof form.lista === "string" ? form.lista : "";
+    const marcarAptos = texto(form, "marcar_aptos") === "sim";
+    const corrigirMaiusculas = texto(form, "corrigir_maiusculas") === "sim";
+    const opcoes = { texto: bruto, marcarAptos, corrigirMaiusculas };
+    if (bruto.split(/\r?\n/).length > LIMITE_LINHAS_IMPORTACAO) {
+      return c.html(
+        <PaginaImportar curso={curso} {...opcoes} erro={`Envie no máximo ${LIMITE_LINHAS_IMPORTACAO} linhas por vez.`} />,
+        422,
+      );
+    }
+    const lida = lerListaCursistas(bruto, { corrigirMaiusculas });
+    if (lida.validos.length === 0 && lida.recusadas.length === 0) {
+      return c.html(<PaginaImportar curso={curso} {...opcoes} erro="Nenhuma linha com CPF foi encontrada." />, 422);
+    }
+    const agora = agoraIso();
+    const r = await importarCursistas(db, curso.id, lida.validos, marcarAptos, agora);
+    // Com certificados liberados e sem questionário, os aptos já recebem o seu.
+    if (curso.certificados_liberados_em) await emitirPendentes(db, curso, agora);
+
+    const linhas = bruto.split(/\r?\n/);
+    const sobra = lida.recusadas.map((l) => linhas[l.linha - 1]).join("\n");
+    return c.html(
+      <PaginaImportar
+        curso={(await buscarCursoPorId(db, curso.id))!}
+        texto={sobra}
+        marcarAptos={marcarAptos}
+        corrigirMaiusculas={corrigirMaiusculas}
+        resultado={{ ...r, recusadas: lida.recusadas, ignoradas: lida.ignoradas }}
+      />,
+    );
+  },
+);
+
+async function cursoComQuestionario(c: Context<AppEnv>) {
+  const curso = await buscarCursoPorId(c.env.DB, Number(c.req.param("id")));
+  const questionario = curso && buscarQuestionario(curso.questionario);
+  return curso && questionario ? { curso, questionario } : null;
+}
+
+admin.get("/cursos/:id{[0-9]+}/questionario", async (c) => {
+  const achado = await cursoComQuestionario(c);
+  if (!achado) return c.notFound();
+  const { curso, questionario } = achado;
+  const [respostas, situacoes] = await Promise.all([listarRespostas(c.env.DB, curso.id), situacaoCertificados(c.env.DB, curso)]);
+  const resumo = resumirRespostas(questionario, respostas.map((r) => r.respostas));
+  const aptos = [...situacoes.values()].filter((s) => s.elegivel).length;
+  return c.html(<PaginaRespostas curso={curso} questionario={questionario} aptos={aptos} {...resumo} />);
+});
+
+/** Respostas uma por linha, sem nome nem CPF (só data e hora do envio). */
+admin.get("/cursos/:id{[0-9]+}/questionario/csv", async (c) => {
+  const achado = await cursoComQuestionario(c);
+  if (!achado) return c.notFound();
+  const { curso, questionario: q } = achado;
+  const respostas = (await listarRespostas(c.env.DB, curso.id)).filter((r) => r.respostas.questionario === q.id);
+  const texto = (p: (typeof q.perguntas)[number], id: string | undefined) => p.opcoes.find((o) => o.id === id)?.texto ?? "";
+  const csv = linhasParaCsv([
+    ["Nº", "Respondida em", ...q.perguntas.map((p, i) => `${i + 1}. ${p.titulo}`)],
+    ...respostas.map((r, i) => [
+      String(i + 1),
+      formatarDataHora(r.respondida_em),
+      ...q.perguntas.map((p) => texto(p, r.respostas.respostas[p.id])),
+    ]),
+  ]);
+  return c.body(csv, 200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": `attachment; filename="questionario-${curso.slug}.csv"`,
+    "Cache-Control": "no-store",
+  });
 });
 
 const FORMATOS = {

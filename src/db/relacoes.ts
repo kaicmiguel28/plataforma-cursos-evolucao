@@ -66,10 +66,11 @@ export async function gerarRelacao(db: D1Database, curso: Curso, agora: string):
       inscricao_id: i.id,
       nome: i.nome,
       cpf: i.cpf,
-      email: i.email,
-      whatsapp: i.whatsapp,
-      escola: i.escola,
-      funcao: i.funcao,
+      // Importados (só nome e CPF) entram com os demais campos em branco.
+      email: i.email ?? "",
+      whatsapp: i.whatsapp ?? "",
+      escola: i.escola ?? "",
+      funcao: i.funcao ?? "",
       inscrito_em: i.criado_em,
     })),
   };
@@ -98,7 +99,7 @@ export function filtrarInscricoes(inscricoes: Inscricao[], busca: string): Inscr
   const digitos = busca.replace(/\D/g, "");
   return inscricoes.filter(
     (i) =>
-      [i.nome, i.email, i.escola, i.funcao].some((campo) => normalizar(campo).includes(termo)) ||
-      (digitos.length >= 3 && (i.cpf.includes(digitos) || i.whatsapp.includes(digitos))),
+      [i.nome, i.email, i.escola, i.funcao].some((campo) => normalizar(campo ?? "").includes(termo)) ||
+      (digitos.length >= 3 && (i.cpf.includes(digitos) || (i.whatsapp ?? "").includes(digitos))),
   );
 }

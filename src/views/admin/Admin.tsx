@@ -2,6 +2,7 @@ import type { CursoComTotal, Modulo } from "../../db/cursos";
 import { utcIsoParaLocal } from "../../lib/datas";
 import { LIMITE_TEXTO_CERTIFICADO, type CampoCurso, type Erros, type LinhaModulo } from "../../lib/validacao";
 import { REGRA_PADRAO, ROTULOS_REGRA, type Municipio, type RegraCertificado } from "../../tipos";
+import { QUESTIONARIOS } from "../../questionarios";
 import { Layout } from "../Layout";
 
 type FormCursoProps = {
@@ -32,6 +33,7 @@ export function valoresDoCurso(c: CursoComTotal): Record<string, string> {
     data_fim_curso: c.data_fim_curso ?? "",
     vagas: c.vagas === null ? "" : String(c.vagas),
     texto_certificado: c.texto_certificado ?? "",
+    questionario: c.questionario ?? "",
     ativo: c.ativo ? "1" : "",
   };
 }
@@ -288,6 +290,21 @@ export function FormCurso({
               <span id="texto_certificado-contador" aria-live="polite"></span>
             </small>
             <Erro campo="texto_certificado" />
+          </div>
+          <div class={cls("questionario")}>
+            <label for="questionario">Questionário antes do certificado</label>
+            <select id="questionario" name="questionario" aria-describedby="questionario-dica">
+              <option value="">Nenhum (baixa direto)</option>
+              {Object.values(QUESTIONARIOS).map((q) => (
+                <option value={q.id} selected={v("questionario") === q.id}>
+                  {q.titulo}
+                </option>
+              ))}
+            </select>
+            <small class="dica" id="questionario-dica">
+              Só quem está apto vê o questionário; o certificado sai depois que a pessoa responde.
+            </small>
+            <Erro campo="questionario" />
           </div>
         </fieldset>
 

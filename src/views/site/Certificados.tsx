@@ -56,7 +56,7 @@ export function PaginaCertificados({ cpf, certificados, erro }: Props) {
                       <form method="post" action={`/curso/${c.slug}/certificado`}>
                         <input type="hidden" name="cpf" value={cpf} />
                         <button type="submit" class="btn btn-destaque">
-                          Baixar PDF
+                          {c.questionario_pendente ? "Responder avaliação e baixar" : "Baixar PDF"}
                         </button>
                       </form>
                     </li>

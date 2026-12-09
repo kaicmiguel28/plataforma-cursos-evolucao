@@ -1,5 +1,6 @@
-import { Hono } from "hono";
-import { buscarCursoPublico, estadoInscricoes, listarCursosAtivos } from "../db/cursos";
+import { Hono, type Context } from "hono";
+import { buscarCursoPublico, estadoInscricoes, listarCursosAtivos, type CursoPublico } from "../db/cursos";
+import { salvarRespostas } from "../db/avaliacoes";
 import { buscarCertificadoPorCodigo, certificadoDoCursista, listarCertificadosDisponiveis } from "../db/certificados";
 import { cpfJaInscrito, inscrever } from "../db/inscricoes";
 import { arquivoPublico, buscarMunicipioPorSlug, listarMunicipiosComCursosAbertos } from "../db/municipios";
@@ -10,13 +11,15 @@ import { cpfValido, formatarCpf, normalizarCpf } from "../lib/cpf";
 import { agoraIso } from "../lib/datas";
 import { limitarTentativas } from "../lib/limite";
 import { texto, validarInscricao } from "../lib/validacao";
-import type { AppEnv } from "../tipos";
+import { buscarQuestionario, validarRespostas } from "../questionarios";
+import type { AppEnv, Certificado, Inscricao } from "../tipos";
 import { Confirmacao } from "../views/Confirmacao";
 import { PaginaCurso } from "../views/PaginaCurso";
 import { PaginaErro, PaginaPrivacidade } from "../views/Paginas";
 import { PaginaCertificados } from "../views/site/Certificados";
 import { PaginaGerarCertificado } from "../views/site/GerarCertificado";
 import { PaginaInicial } from "../views/site/Home";
+import { PaginaQuestionario } from "../views/site/Questionario";
 import { PaginaValidar } from "../views/Validar";
 
 export const publico = new Hono<AppEnv>();
@@ -130,34 +133,11 @@ publico.post("/curso/:slug/inscricao", limitarTentativas("inscricao"), async (c)
 // Certificado: download pelo cursista e validação pública
 // ---------------------------------------------------------------------------
 
-publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async (c) => {
-  const db = c.env.DB;
-  const curso = await buscarCursoPublico(db, c.req.param("slug"));
-  if (!curso) return c.notFound();
-  const estado = estadoInscricoes(curso, agoraIso());
-
-  const form = await c.req.parseBody();
-  const cpfDigitado = texto(form, "cpf");
-  const cpf = normalizarCpf(cpfDigitado);
-  const erro = (mensagem: string, status: 404 | 409 | 422) =>
-    c.html(<PaginaCurso curso={curso} estado={estado} certificado={{ cpf: cpfDigitado, erro: mensagem }} />, status);
-
-  if (!cpfValido(cpf)) return erro("CPF inválido. Confira os números digitados.", 422);
-
-  const r = await certificadoDoCursista(db, curso, cpf, agoraIso());
-  if (!r.ok) {
-    if (r.motivo === "nao_liberado") return erro("Os certificados deste curso ainda não foram liberados.", 409);
-    // Mesma mensagem para "não inscrito" e "não cumpre a regra": não revela
-    // se o CPF está inscrito no curso.
-    return erro(
-      "Não há certificado disponível para este CPF neste curso. Se você concluiu o curso com aproveitamento e acredita que é um erro, entre em contato com a Evolução.",
-      404,
-    );
-  }
-
+/** Página que gera o PDF no navegador com os dados congelados do certificado. */
+async function paginaDoCertificado(c: Context<AppEnv>, curso: CursoPublico, cert: Certificado) {
   // O PDF é gerado no navegador (limite de CPU do Worker): aqui só vão os
   // dados congelados e as imagens (logo/assinaturas) deste certificado.
-  const cert = r.certificado;
+  const db = c.env.DB;
   const chaves = [cert.logo_municipio_chave, cert.assinatura_secretario_chave, cert.evolucao_assinatura_chave];
   const imagens: DadosCertificadoNavegador["imagens"] = {};
   for (const chave of new Set(chaves.filter((k): k is string => !!k))) {
@@ -173,6 +153,98 @@ publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async
   c.header("Cache-Control", "no-store");
   c.header("X-Robots-Tag", "noindex, nofollow");
   return c.html(<PaginaGerarCertificado dados={dados} cursoSlug={curso.slug} cursoTitulo={cert.curso_titulo} />);
+}
+
+const MSG_INDISPONIVEL =
+  "Não há certificado disponível para este CPF neste curso. Se você concluiu o curso com aproveitamento e acredita que é um erro, entre em contato com a Evolução.";
+
+/** Questionário obrigatório (só para quem está apto e ainda não respondeu). */
+function paginaDoQuestionario(
+  c: Context<AppEnv>,
+  curso: CursoPublico,
+  inscricao: Inscricao,
+  extra: { valores?: Record<string, string>; faltando?: string[]; erroAceite?: boolean } = {},
+) {
+  const questionario = buscarQuestionario(curso.questionario)!;
+  c.header("Cache-Control", "no-store");
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  return c.html(
+    <PaginaQuestionario
+      questionario={questionario}
+      cursoSlug={curso.slug}
+      cursoTitulo={curso.titulo}
+      primeiroNome={inscricao.nome.split(" ")[0] ?? ""}
+      cpf={formatarCpf(inscricao.cpf)}
+      pedirAceite={inscricao.aceite_lgpd_em === null}
+      {...extra}
+    />,
+    extra.faltando?.length || extra.erroAceite ? 422 : 200,
+  );
+}
+
+publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async (c) => {
+  const db = c.env.DB;
+  const curso = await buscarCursoPublico(db, c.req.param("slug"));
+  if (!curso) return c.notFound();
+  const estado = estadoInscricoes(curso, agoraIso());
+
+  const form = await c.req.parseBody();
+  const cpfDigitado = texto(form, "cpf");
+  const cpf = normalizarCpf(cpfDigitado);
+  const erro = (mensagem: string, status: 404 | 409 | 422) =>
+    c.html(<PaginaCurso curso={curso} estado={estado} certificado={{ cpf: cpfDigitado, erro: mensagem }} />, status);
+
+  if (!cpfValido(cpf)) return erro("CPF inválido. Confira os números digitados.", 422);
+
+  const r = await certificadoDoCursista(db, curso, cpf, agoraIso());
+  if (r.ok) return paginaDoCertificado(c, curso, r.certificado);
+  if (r.motivo === "questionario_pendente") return paginaDoQuestionario(c, curso, r.inscricao);
+  if (r.motivo === "nao_liberado") return erro("Os certificados deste curso ainda não foram liberados.", 409);
+  // Mesma mensagem para "não inscrito" e "não cumpre a regra": não revela
+  // se o CPF está inscrito no curso.
+  return erro(MSG_INDISPONIVEL, 404);
+});
+
+/**
+ * Envio do questionário. Confere de novo se o CPF está apto (o formulário
+ * pode ter sido montado à mão); grava as respostas e já entrega o certificado.
+ */
+publico.post("/curso/:slug/questionario", limitarTentativas("certificado"), async (c) => {
+  const db = c.env.DB;
+  const curso = await buscarCursoPublico(db, c.req.param("slug"));
+  if (!curso) return c.notFound();
+  const estado = estadoInscricoes(curso, agoraIso());
+
+  const form = await c.req.parseBody();
+  const cpfDigitado = texto(form, "cpf");
+  const cpf = normalizarCpf(cpfDigitado);
+  const erro = (mensagem: string, status: 404 | 409 | 422) =>
+    c.html(<PaginaCurso curso={curso} estado={estado} certificado={{ cpf: cpfDigitado, erro: mensagem }} />, status);
+  if (!cpfValido(cpf)) return erro("CPF inválido. Confira os números digitados.", 422);
+
+  const agora = agoraIso();
+  const r = await certificadoDoCursista(db, curso, cpf, agora);
+  if (r.ok) return paginaDoCertificado(c, curso, r.certificado); // já respondeu antes
+  if (r.motivo === "nao_liberado") return erro("Os certificados deste curso ainda não foram liberados.", 409);
+  if (r.motivo !== "questionario_pendente") return erro(MSG_INDISPONIVEL, 404);
+
+  const questionario = buscarQuestionario(curso.questionario)!;
+  const valores: Record<string, string> = {};
+  for (const [k, v] of Object.entries(form)) if (typeof v === "string" && k.length <= 40) valores[k] = v.slice(0, 40);
+  const validacao = validarRespostas(questionario, form);
+  const erroAceite = r.inscricao.aceite_lgpd_em === null && texto(form, "aceite_lgpd") !== "sim";
+  if (!validacao.ok || erroAceite) {
+    return paginaDoQuestionario(c, curso, r.inscricao, {
+      valores,
+      faltando: validacao.ok ? [] : validacao.faltando,
+      erroAceite,
+    });
+  }
+
+  await salvarRespostas(db, r.inscricao.id, { questionario: questionario.id, respostas: validacao.respostas }, agora);
+  const depois = await certificadoDoCursista(db, curso, cpf, agora);
+  if (!depois.ok) return erro(MSG_INDISPONIVEL, 404);
+  return paginaDoCertificado(c, curso, depois.certificado);
 });
 
 /**

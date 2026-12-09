@@ -135,7 +135,10 @@ function SecaoCertificado({ curso, estado }: { curso: CursoPublico; estado?: Pro
           </span>
           <div>
             <h2>Certificado</h2>
-            <p class="texto-apoio">Os certificados deste curso estão disponíveis. Informe seu CPF para baixar o seu.</p>
+            <p class="texto-apoio">
+              Os certificados deste curso estão disponíveis. Informe seu CPF para baixar o seu.
+              {curso.questionario && " Antes do download, você responde a uma avaliação rápida do curso."}
+            </p>
           </div>
         </div>
         <form method="post" action={`/curso/${curso.slug}/certificado`} class="form-linha" novalidate>

@@ -1713,3 +1713,94 @@ img.curso-topo-foto {
 .cartao-mensagem .form-linha {
   flex: none;
 }
+
+/* ------------------------------------------ Questionário antes do certificado */
+.questionario {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+.questionario-cabeca {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.form-questionario {
+  gap: 26px;
+}
+.pergunta {
+  border: 0;
+  margin: 0;
+  padding: 0 0 26px;
+  border-bottom: 1px solid var(--linha-clara);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.pergunta legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-family: var(--titulo);
+  font-weight: 700;
+  font-size: 19px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pergunta-numero {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--noite);
+  color: #fff;
+  font-size: 15px;
+  display: inline-grid;
+  place-items: center;
+}
+.pergunta-enunciado {
+  color: var(--texto-2);
+}
+.opcoes {
+  display: grid;
+  gap: 10px;
+}
+.opcao {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1.5px solid var(--borda-clara);
+  border-radius: var(--raio-campo);
+  cursor: pointer;
+  font-size: 16px;
+}
+.opcao:hover {
+  border-color: var(--acao);
+}
+.opcao:has(input:checked) {
+  border-color: var(--acao);
+  background: #e8f4fa;
+}
+.opcao input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--acao);
+}
+.pergunta.com-erro .opcao {
+  border-color: var(--erro);
+}
+@media (min-width: 640px) {
+  .opcoes:has(.opcao:nth-child(4)) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .opcoes:has(.opcao:nth-child(4)) .opcao {
+    justify-content: center;
+    align-items: center;
+  }
+}

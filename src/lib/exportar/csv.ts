@@ -25,3 +25,8 @@ export function gerarCsv(r: Relacao): string {
   ];
   return "﻿" + linhas.join("\r\n") + "\r\n";
 }
+
+/** CSV genérico (mesmo padrão da relação) a partir de linhas já montadas. */
+export function linhasParaCsv(linhas: string[][]): string {
+  return "﻿" + linhas.map((l) => l.map(celula).join(";")).join("\r\n") + "\r\n";
+}

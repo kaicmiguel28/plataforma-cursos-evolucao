@@ -1,5 +1,6 @@
 import { gerarCodigo } from "../lib/codigo";
 import { EVOLUCAO } from "../config";
+import { respondeuQuestionario } from "./avaliacoes";
 import { lerConfig } from "./configuracoes";
 import type { Certificado, Curso, Inscricao, Municipio, RegraCertificado } from "../tipos";
 
@@ -20,16 +21,23 @@ export type SituacaoCertificado = {
   elegivel: number; // 0 | 1
   concluinte: number | null;
   codigo_validacao: string | null;
+  /** 1 se respondeu o questionário do curso. */
+  respondeu: number; // 0 | 1
 };
 
-/** Situação de cada inscrição do curso: elegível? marcada? já emitido? */
+/** Condição SQL: respondeu o questionário (ou o curso não tem questionário). Alias "i" = inscricoes. */
+const questionarioOk = (curso: Pick<Curso, "questionario">) =>
+  curso.questionario ? CONDICAO.avaliacao_respondida : "1 = 1";
+
+/** Situação de cada inscrição do curso: elegível? marcada? já emitido? respondeu? */
 export async function situacaoCertificados(db: D1Database, curso: Curso): Promise<Map<number, SituacaoCertificado>> {
   const r = await db
     .prepare(
       `SELECT i.id AS inscricao_id,
               (${CONDICAO[curso.regra_certificado]}) AS elegivel,
               (SELECT c.concluinte FROM conclusoes c WHERE c.inscricao_id = i.id) AS concluinte,
-              (SELECT ce.codigo_validacao FROM certificados ce WHERE ce.inscricao_id = i.id) AS codigo_validacao
+              (SELECT ce.codigo_validacao FROM certificados ce WHERE ce.inscricao_id = i.id) AS codigo_validacao,
+              (${CONDICAO.avaliacao_respondida}) AS respondeu
        FROM inscricoes i WHERE i.curso_id = ?`,
     )
     .bind(curso.id)
@@ -155,7 +163,9 @@ async function emitir(
 
 export type ResultadoCertificado =
   | { ok: true; certificado: Certificado }
-  | { ok: false; motivo: "nao_liberado" | "indisponivel" };
+  | { ok: false; motivo: "nao_liberado" | "indisponivel" }
+  /** Apto, mas ainda não respondeu o questionário obrigatório do curso. */
+  | { ok: false; motivo: "questionario_pendente"; inscricao: Inscricao };
 
 /**
  * Certificado do cursista que informou o CPF. Emite na primeira vez.
@@ -181,6 +191,9 @@ export async function certificadoDoCursista(
   if (existente) return { ok: true, certificado: existente };
 
   if (!(await elegivel(db, curso, inscricao.id))) return { ok: false, motivo: "indisponivel" };
+  if (curso.questionario && !(await respondeuQuestionario(db, inscricao.id))) {
+    return { ok: false, motivo: "questionario_pendente", inscricao };
+  }
   return { ok: true, certificado: await emitir(db, curso, inscricao, agora, await lerDadosCongelados(db, curso)) };
 }
 
@@ -189,7 +202,7 @@ export async function emitirPendentes(db: D1Database, curso: Curso, agora: strin
   const r = await db
     .prepare(
       `SELECT i.* FROM inscricoes i
-       WHERE i.curso_id = ? AND (${CONDICAO[curso.regra_certificado]})
+       WHERE i.curso_id = ? AND (${CONDICAO[curso.regra_certificado]}) AND (${questionarioOk(curso)})
          AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.inscricao_id = i.id)
        ORDER BY i.criado_em, i.id`,
     )
@@ -235,6 +248,8 @@ export type CertificadoDisponivel = {
   carga_horaria: number;
   data_inicio_curso: string | null;
   data_fim_curso: string | null;
+  /** 1 = precisa responder o questionário antes de baixar. */
+  questionario_pendente: number;
 };
 
 /**
@@ -251,7 +266,10 @@ export async function listarCertificadosDisponiveis(db: D1Database, cpf: string)
   const r = await db
     .prepare(
       `SELECT c.slug, c.titulo, COALESCE(m.nome, c.municipio) AS municipio, m.uf AS municipio_uf,
-              c.carga_horaria, c.data_inicio_curso, c.data_fim_curso
+              c.carga_horaria, c.data_inicio_curso, c.data_fim_curso,
+              (c.questionario IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.inscricao_id = i.id)
+                AND NOT (${CONDICAO.avaliacao_respondida})) AS questionario_pendente
        FROM inscricoes i
        JOIN cursos c ON c.id = i.curso_id
        LEFT JOIN municipios m ON m.id = c.municipio_id

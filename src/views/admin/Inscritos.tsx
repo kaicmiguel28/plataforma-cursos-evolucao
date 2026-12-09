@@ -239,6 +239,8 @@ function SecaoCertificados({
         <p class="dica">
           Recebe certificado quem for marcado como <strong>apto</strong> na lista de inscritos (
           {plural(t.aptos, "apto", "aptos")} · {plural(t.emitidos, "certificado emitido", "certificados emitidos")}).
+          {curso.questionario &&
+            " Antes do download, o apto responde ao questionário do curso; o certificado é emitido depois da resposta."}
         </p>
       ) : (
         <>
@@ -357,6 +359,8 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
         <a href="#inscritos">Inscritos ({curso.total_inscritos})</a>
         <a href="#relacoes">Relação oficial</a>
         <a href="#certificados">Certificados</a>
+        {curso.questionario && <a href={base + "/questionario"}>Respostas do questionário</a>}
+        <a href={base + "/importar"}>Importar lista de cursistas</a>
       </nav>
 
       <section id="inscritos" class="cartao cartao-tabela" aria-label="Inscritos">
@@ -448,14 +452,22 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                           <strong>{i.nome}</strong>
                         </td>
                         <td class="cpf">{formatarCpf(i.cpf)}</td>
-                        <td>
-                          {i.escola}
-                          <small>{i.funcao}</small>
-                        </td>
-                        <td>
-                          {i.email}
-                          <small>{formatarTelefone(i.whatsapp)}</small>
-                        </td>
+                        {i.origem === "importada" ? (
+                          <td colspan={2} class="suave">
+                            Importado da lista do curso (só nome e CPF)
+                          </td>
+                        ) : (
+                          <>
+                            <td>
+                              {i.escola}
+                              <small>{i.funcao}</small>
+                            </td>
+                            <td>
+                              {i.email}
+                              <small>{formatarTelefone(i.whatsapp ?? "")}</small>
+                            </td>
+                          </>
+                        )}
                         <td class="sem-quebra">{diaHora(i.criado_em)}</td>
                         {marcarAptos && (
                           <td class="centro">
@@ -474,6 +486,8 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                             <a href={`/validar/${formatarCodigo(s.codigo_validacao)}`} target="_blank" rel="noopener">
                               <code>{formatarCodigo(s.codigo_validacao)}</code>
                             </a>
+                          ) : s?.elegivel && curso.questionario && !s.respondeu ? (
+                            <span class="suave">Aguarda questionário</span>
                           ) : s?.elegivel && !liberados ? (
                             <span class="suave">Emitido ao liberar</span>
                           ) : (
