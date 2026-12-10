@@ -41,7 +41,7 @@ export const HOME = {
   ],
 };
 
-/** Empresa que desenvolve e mantém o site (rodapé e encarregado pelos dados). */
+/** Empresa que desenvolve e mantém o site (rodapé e atendimento sobre dados pessoais). */
 export const DESENVOLVEDOR = {
   nome: "KosMik Sistemas Educacionais",
   email: "contato@kosmikedu.com.br",
@@ -57,7 +57,12 @@ export const DIAS_GUARDA_CONTATO = 30;
 export const PRIVACIDADE = {
   controlador: EVOLUCAO.nome,
   cnpj: EVOLUCAO.cnpj,
-  encarregado: `Kaic Miguel, da ${DESENVOLVEDOR.nome}`,
+  /**
+   * Canal de atendimento, não "encarregado": a Evolução é ME e está dispensada
+   * de indicar um (Resolução CD/ANPD nº 2/2022, art. 11). Se deixar de ser ME/EPP,
+   * rever: o encarregado exige o nome completo de uma pessoa.
+   */
+  atendimento: DESENVOLVEDOR.nome,
   contato: DESENVOLVEDOR.email,
   prazoRetencao: `${DIAS_GUARDA_CONTATO} dias após o fim do curso`,
   atualizadaEm: "10 de dezembro de 2026",

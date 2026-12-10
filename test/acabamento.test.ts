@@ -97,9 +97,10 @@ describe("material do cliente (dez/2026)", () => {
 });
 
 describe("dados da versão de lançamento", () => {
-  it("política: encarregado, contato e data da versão", async () => {
+  it("política: canal de atendimento, contato e data da versão", async () => {
     const html = await (await get("/privacidade")).text();
-    expect(html).toContain("Kaic Miguel, da KosMik Sistemas Educacionais");
+    expect(html).toContain("feito pela KosMik Sistemas Educacionais, pelo e-mail contato@kosmikedu.com.br");
+    expect(html).not.toMatch(/encarregado|Kaic/i);
     expect(html).toContain("contato@kosmikedu.com.br");
     expect(html).toContain("10 de dezembro de 2026");
     expect(html).toContain("30 dias após o fim do curso");

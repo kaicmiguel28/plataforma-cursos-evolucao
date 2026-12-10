@@ -19,8 +19,8 @@ export function PaginaPrivacidade() {
 
         <h2>Quem é o responsável pelos dados</h2>
         <p>
-          O controlador dos dados é {p.controlador}, CNPJ {p.cnpj}. O encarregado pelo tratamento de dados é{" "}
-          {p.encarregado}, que pode ser contatado pelo e-mail {p.contato}.
+          O controlador dos dados é {p.controlador}, CNPJ {p.cnpj}. O atendimento sobre dados pessoais é feito pela{" "}
+          {p.atendimento}, pelo e-mail {p.contato}.
         </p>
 
         <h2>Quais dados coletamos</h2>
