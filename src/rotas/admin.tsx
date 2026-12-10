@@ -12,6 +12,7 @@ import {
 } from "../db/cursos";
 import { buscarMunicipio, listarMunicipios } from "../db/municipios";
 import { definirLiberacao, emitirPendentes, salvarConclusoes, situacaoCertificados } from "../db/certificados";
+import { cursoComContatoApagado } from "../db/guarda";
 import { buscarRelacao, filtrarInscricoes, gerarRelacao, listarInscricoes, listarRelacoes } from "../db/relacoes";
 import { validarTokenAcesso } from "../lib/acesso";
 import { buscarArquivo, RE_CHAVE, salvarImagem, validarImagem, type ImagemValida } from "../lib/arquivos";
@@ -138,6 +139,7 @@ const CAMPOS = [
   "fim_inscricoes",
   "data_inicio_curso",
   "data_fim_curso",
+  "guarda_desde",
   "vagas",
   "texto_certificado",
   "ativo",
@@ -301,6 +303,8 @@ admin.post("/cursos/:id{[0-9]+}", limiteEnvioCurso, async (c) => {
 // ---------------------------------------------------------------------------
 
 const AVISOS_INSCRITOS: Record<string, string> = {
+  guarda:
+    "Não é possível gerar outra relação: o prazo de guarda terminou e escola e função foram apagadas. Use a última relação congelada, abaixo.",
   relacao: "Relação oficial gerada e congelada. Baixe o PDF ou a planilha abaixo.",
   aptos: "Aptos salvos.",
   liberados: "Certificados liberados.",
@@ -345,6 +349,10 @@ admin.post("/cursos/:id{[0-9]+}/relacoes", async (c) => {
   const form = await c.req.parseBody();
   if (texto(form, "confirmar") !== "sim") {
     return c.redirect(`/admin/cursos/${curso.id}/inscritos#relacoes`, 303);
+  }
+  // Depois do prazo de guarda, uma relação nova sairia sem escola e função.
+  if (await cursoComContatoApagado(db, curso.id)) {
+    return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=guarda#relacoes`, 303);
   }
   await gerarRelacao(db, curso, agoraIso());
   return c.redirect(`/admin/cursos/${curso.id}/inscritos?ok=relacao#relacoes`, 303);

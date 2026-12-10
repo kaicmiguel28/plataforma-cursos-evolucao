@@ -2,9 +2,11 @@ import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
+import { apagarContatosVencidos } from "./db/guarda";
+import { agoraIso } from "./lib/datas";
 import { admin } from "./rotas/admin";
 import { publico } from "./rotas/publico";
-import type { AppEnv } from "./tipos";
+import type { AppEnv, Bindings } from "./tipos";
 import { PaginaErro } from "./views/Paginas";
 
 const app = new Hono<AppEnv>();
@@ -52,4 +54,10 @@ app.onError((err, c) => {
   );
 });
 
-export default app;
+/** Tarefa diária (triggers.crons em wrangler.jsonc): prazo de guarda dos dados de contato. */
+async function scheduled(_evento: ScheduledController, env: Bindings): Promise<void> {
+  const n = await apagarContatosVencidos(env.DB, agoraIso());
+  if (n > 0) console.log(`Prazo de guarda: dados de contato apagados em ${n} inscrições.`);
+}
+
+export default Object.assign(app, { scheduled });

@@ -158,7 +158,7 @@ describe("texto complementar", () => {
 
 describe("capa do curso", () => {
   it("sem capa usa uma foto padrão estável por curso", () => {
-    expect(urlCapa({ id: 7, capa_chave: null })).toBe(`/img/fotos/${FOTOS_PADRAO[7 % 5]}.jpg`);
+    expect(urlCapa({ id: 7, capa_chave: null })).toBe(`/img/fotos/${FOTOS_PADRAO[7 % FOTOS_PADRAO.length]}.jpg`);
     expect(urlCapa({ id: 7, capa_chave: null })).toBe(urlCapa({ id: 7, capa_chave: null }));
     expect(urlCapa({ id: 3, capa_chave: "a".repeat(64) + ".png" })).toBe(`/arquivos/${"a".repeat(64)}.png`);
   });

@@ -41,6 +41,15 @@ export const HOME = {
   ],
 };
 
+/** Empresa que desenvolve e mantém o site (rodapé e encarregado pelos dados). */
+export const DESENVOLVEDOR = {
+  nome: "KosMik Sistemas Educacionais",
+  email: "contato@kosmikedu.com.br",
+};
+
+/** Dias, após o fim do curso, até apagar os dados de contato (src/db/guarda.ts). */
+export const DIAS_GUARDA_CONTATO = 30;
+
 /**
  * Política de privacidade. Os valores entre colchetes dependem do cliente e
  * devem ser preenchidos (e o texto revisado por ele) antes de publicar.
@@ -48,10 +57,10 @@ export const HOME = {
 export const PRIVACIDADE = {
   controlador: EVOLUCAO.nome,
   cnpj: EVOLUCAO.cnpj,
-  encarregado: "[Nome do encarregado pelo tratamento de dados]",
-  contato: EVOLUCAO.email,
-  prazoRetencao: "[prazo definido pelo cliente, ex.: 5 anos após o fim do curso]",
-  atualizadaEm: "[data da versão final]",
+  encarregado: `Kaic Miguel, da ${DESENVOLVEDOR.nome}`,
+  contato: DESENVOLVEDOR.email,
+  prazoRetencao: `${DIAS_GUARDA_CONTATO} dias após o fim do curso`,
+  atualizadaEm: "10 de dezembro de 2026",
   /** Enquanto true, a página mostra o aviso de texto provisório. */
-  provisoria: true,
+  provisoria: false,
 };

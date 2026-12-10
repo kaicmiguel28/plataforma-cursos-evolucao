@@ -108,6 +108,7 @@ export type CampoCurso =
   | "fim_inscricoes"
   | "data_inicio_curso"
   | "data_fim_curso"
+  | "guarda_desde"
   | "vagas"
   | "texto_certificado"
   | "questionario"
@@ -128,6 +129,7 @@ export type DadosCurso = {
   fim_inscricoes: string;
   data_inicio_curso: string | null;
   data_fim_curso: string | null;
+  guarda_desde: string | null;
   vagas: number | null;
   /** Sempre REGRA_PADRAO: o formulário não oferece outra regra. */
   regra_certificado: RegraCertificado;
@@ -187,6 +189,11 @@ export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> 
   else if (dataInicio && dataFim && dataFim < dataInicio)
     erros.data_fim_curso = "O fim do curso deve ser igual ou posterior ao início.";
 
+  const guardaDesde = texto(form, "guarda_desde") || null;
+  if (guardaDesde && !dataValida(guardaDesde)) erros.guarda_desde = "Data inválida.";
+  else if (guardaDesde && dataFim && guardaDesde < dataFim)
+    erros.guarda_desde = "Use uma data igual ou posterior ao fim do curso, ou deixe em branco.";
+
   const vagasTexto = texto(form, "vagas");
   const vagas = vagasTexto ? inteiroPositivo(vagasTexto) : null;
   if (vagasTexto && vagas === null) erros.vagas = "Informe um número inteiro maior que zero, ou deixe em branco.";
@@ -213,6 +220,7 @@ export function validarCurso(form: Form): Resultado<DadosCursoForm, CampoCurso> 
       fim_inscricoes: fim!,
       data_inicio_curso: dataInicio,
       data_fim_curso: dataFim,
+      guarda_desde: guardaDesde,
       vagas,
       // Ignora qualquer regra enviada: cursos novos e editados usam "apto".
       regra_certificado: REGRA_PADRAO,

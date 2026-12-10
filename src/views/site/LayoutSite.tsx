@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { EVOLUCAO, NOME_SITE } from "../../config";
+import { DESENVOLVEDOR, EVOLUCAO, NOME_SITE } from "../../config";
 
 type Props = {
   titulo: string;
@@ -12,6 +12,8 @@ type Props = {
   /** Página de fundo claro (ex.: privacidade): ajusta cores de links. */
   claro?: boolean;
   scripts?: string[];
+  /** Botão do cabeçalho: "Inscrições abertas" só quando há curso aberto; senão, o certificado. */
+  inscricoesAbertas?: boolean;
   /**
    * Prévia do link ao compartilhar (WhatsApp etc.). Os endereços precisam ser
    * absolutos, por isso a rota informa a origem do site.
@@ -52,6 +54,7 @@ export function LayoutSite({
   cabecalhoSobreposto,
   claro,
   scripts,
+  inscricoesAbertas,
   compartilhar,
 }: Props) {
   return (
@@ -102,9 +105,15 @@ export function LayoutSite({
             </a>
             <nav class="nav-desktop" aria-label="Principal">
               <Links />
-              <a href="/#cursos" class="btn btn-destaque">
-                Inscrições abertas
-              </a>
+              {inscricoesAbertas ? (
+                <a href="/#cursos" class="btn btn-destaque">
+                  Inscrições abertas
+                </a>
+              ) : (
+                <a href="/#certificados" class="btn btn-destaque">
+                  Baixar certificado
+                </a>
+              )}
             </nav>
             <details class="nav-movel">
               <summary aria-label="Menu">
@@ -139,7 +148,7 @@ export function LayoutSite({
             <nav aria-label="Rodapé">
               <a href="/validar">Validar certificado</a>
               <a href="/privacidade">Política de privacidade</a>
-              <span>Desenvolvido por KM Info Soluções</span>
+              <span>Desenvolvido por {DESENVOLVEDOR.nome}</span>
             </nav>
           </div>
         </footer>

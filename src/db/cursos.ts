@@ -79,6 +79,7 @@ const COLUNAS = [
   "fim_inscricoes",
   "data_inicio_curso",
   "data_fim_curso",
+  "guarda_desde",
   "vagas",
   "regra_certificado",
   "texto_certificado",
@@ -128,7 +129,7 @@ export async function listarModulos(db: D1Database, cursoId: number): Promise<Mo
 }
 
 /** Foto padrão quando o curso não tem capa (escolha estável por curso). */
-export const FOTOS_PADRAO = ["professora", "biblioteca", "palestra", "menino", "oficina"] as const;
+export const FOTOS_PADRAO = ["biblioteca", "turma", "menino", "sala"] as const;
 
 export function urlCapa(curso: { id: number; capa_chave: string | null }): string {
   if (curso.capa_chave) return `/arquivos/${curso.capa_chave}`;

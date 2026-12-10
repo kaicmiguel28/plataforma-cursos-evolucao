@@ -1,6 +1,7 @@
 import { FOTOS_PADRAO } from "../../db/cursos";
 
-export type NomeFoto = (typeof FOTOS_PADRAO)[number];
+/** "formadora" é vertical: serve ao mosaico da home, não como capa de curso. */
+export type NomeFoto = (typeof FOTOS_PADRAO)[number] | "formadora";
 
 type PropsFoto = {
   nome: NomeFoto;

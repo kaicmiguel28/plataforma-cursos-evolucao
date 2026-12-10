@@ -67,8 +67,9 @@ export async function gerarRelacao(db: D1Database, curso: Curso, agora: string):
       nome: i.nome,
       cpf: i.cpf,
       // Importados (só nome e CPF) entram com os demais campos em branco.
-      email: i.email ?? "",
-      whatsapp: i.whatsapp ?? "",
+      // E-mail e WhatsApp não saem na relação e precisam poder ser apagados.
+      email: "",
+      whatsapp: "",
       escola: i.escola ?? "",
       funcao: i.funcao ?? "",
       inscrito_em: i.criado_em,

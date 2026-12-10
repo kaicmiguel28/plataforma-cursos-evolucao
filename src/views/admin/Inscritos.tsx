@@ -1,6 +1,7 @@
 import type { SituacaoCertificado } from "../../db/certificados";
 import type { CursoComTotal } from "../../db/cursos";
 import { estadoInscricoes } from "../../db/cursos";
+import { contatoApagado } from "../../db/guarda";
 import type { RelacaoResumo } from "../../db/relacoes";
 import { formatarCodigo } from "../../lib/codigo";
 import { formatarCpf } from "../../lib/cpf";
@@ -455,6 +456,10 @@ export function PaginaInscritos({ curso, inscricoes, ordem, busca, relacoes, sit
                         {i.origem === "importada" ? (
                           <td colspan={2} class="suave">
                             Importado da lista do curso (só nome e CPF)
+                          </td>
+                        ) : contatoApagado(i) ? (
+                          <td colspan={2} class="suave">
+                            Dados de contato apagados (fim do prazo de guarda)
                           </td>
                         ) : (
                           <>

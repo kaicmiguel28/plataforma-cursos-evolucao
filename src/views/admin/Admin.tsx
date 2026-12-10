@@ -1,3 +1,4 @@
+import { DIAS_GUARDA_CONTATO } from "../../config";
 import type { CursoComTotal, Modulo } from "../../db/cursos";
 import { utcIsoParaLocal } from "../../lib/datas";
 import { LIMITE_TEXTO_CERTIFICADO, type CampoCurso, type Erros, type LinhaModulo } from "../../lib/validacao";
@@ -31,6 +32,7 @@ export function valoresDoCurso(c: CursoComTotal): Record<string, string> {
     fim_inscricoes: utcIsoParaLocal(c.fim_inscricoes),
     data_inicio_curso: c.data_inicio_curso ?? "",
     data_fim_curso: c.data_fim_curso ?? "",
+    guarda_desde: c.guarda_desde ?? "",
     vagas: c.vagas === null ? "" : String(c.vagas),
     texto_certificado: c.texto_certificado ?? "",
     questionario: c.questionario ?? "",
@@ -255,6 +257,15 @@ export function FormCurso({
               <input id="data_fim_curso" name="data_fim_curso" type="date" value={v("data_fim_curso")} />
               <Erro campo="data_fim_curso" />
             </div>
+          </div>
+          <div class={cls("guarda_desde")}>
+            <label for="guarda_desde">Contar o prazo de guarda a partir de (opcional)</label>
+            <input id="guarda_desde" name="guarda_desde" type="date" value={v("guarda_desde")} />
+            <p class="dica">
+              E-mail, WhatsApp, escola e função são apagados {DIAS_GUARDA_CONTATO} dias após o fim do curso; sem a data
+              de fim, não são apagados. Preencha só se o prazo deste curso começar em outro dia.
+            </p>
+            <Erro campo="guarda_desde" />
           </div>
         </fieldset>
 

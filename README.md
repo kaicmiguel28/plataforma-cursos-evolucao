@@ -125,6 +125,8 @@ npx wrangler deploy
 - [ ] Certificado de teste gerado e baixado no celular (Android e iPhone)
 - [ ] Link de um curso colado no WhatsApp mostra título e imagem
 - [ ] `/privacidade` sem o aviso de texto provisório
+- [ ] Curso de Sumé com "Contar o prazo de guarda a partir de" = 10/12/2026
+- [ ] Tarefa diária ativa (painel Cloudflare → Worker → Settings → Trigger events)
 - [ ] `https://seudominio.com.br/robots.txt` bloqueia `/admin` e `/validar`
 
 ### Backup

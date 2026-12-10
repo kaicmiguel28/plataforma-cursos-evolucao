@@ -121,7 +121,37 @@ describe("home", () => {
 
   it("fotos com versões responsivas", async () => {
     const html = await home();
-    expect(html).toContain('srcset="/img/fotos/palestra-800.webp 800w, /img/fotos/palestra-1600.webp 1600w"');
+    expect(html).toContain('srcset="/img/fotos/turma-800.webp 800w, /img/fotos/turma-1600.webp 1600w"');
+  });
+
+  describe("foco no certificado", () => {
+    const liberar = (id: number) =>
+      env.DB.prepare("UPDATE cursos SET certificados_liberados_em = ? WHERE id = ?").bind(new Date().toISOString(), id).run();
+
+    it("sem curso aberto nem em breve, o topo pede o CPF do curso concluído", async () => {
+      await liberar(await curso("concluido", gurjao, { inicio: -30, fim: -1 }));
+      const html = await home();
+      expect(html).toContain("Baixe aqui o seu <em>certificado</em>");
+      expect(html).toMatch(/<form method="post" action="\/curso\/concluido\/certificado" class="busca-municipio busca-cpf/);
+      expect(html).toContain('href="/curso/concluido"');
+      expect(html).not.toContain("Inscrições abertas");
+    });
+
+    it("com mais de um curso concluído, busca em todos", async () => {
+      await liberar(await curso("c1", gurjao, { inicio: -30, fim: -1 }));
+      await liberar(await curso("c2", mae, { inicio: -30, fim: -1 }));
+      expect(await home()).toMatch(/action="\/certificados" class="busca-municipio busca-cpf/);
+    });
+
+    it("volta ao topo normal quando há curso aberto ou em breve, e sem certificado liberado", async () => {
+      const id = await curso("concluido", gurjao, { inicio: -30, fim: -1 });
+      expect(await home()).not.toContain("busca-cpf");
+      await liberar(id);
+      await curso("futuro", mae, { inicio: 5, fim: 30 });
+      const html = await home();
+      expect(html).not.toContain("busca-cpf");
+      expect(html).toContain("<em>transforma</em>");
+    });
   });
 
   it("sem cursos abertos mostra aviso", async () => {
@@ -137,7 +167,7 @@ describe("cabeçalho e rodapé do site", () => {
     const html = await (await app.request("/", {}, env)).text();
     expect(html).toContain('<details class="nav-movel">');
     expect(html).toContain('href="/privacidade"');
-    expect(html).toContain("Desenvolvido por KM Info Soluções");
+    expect(html).toContain("Desenvolvido por KosMik Sistemas Educacionais");
     expect(html).toContain("evolucao.consultoria.net@gmail.com");
   });
 });

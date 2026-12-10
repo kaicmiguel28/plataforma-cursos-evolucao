@@ -1,6 +1,6 @@
 # Plataforma de inscrições e certificados — Evolução Consultoria & Assessoria Educacional
 
-Projeto desenvolvido pela KM Info Soluções para a Evolução Consultoria & Assessoria Educacional
+Projeto desenvolvido pela KosMik Sistemas Educacionais para a Evolução Consultoria & Assessoria Educacional
 (CNPJ 47.918.549/0001-23), que oferece cursos de formação contratados por municípios.
 Projeto exclusivo deste cliente.
 
@@ -57,6 +57,9 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 
 - Política de privacidade em página própria, com aceite obrigatório no formulário.
 - Na página de validação, mostrar o CPF mascarado (ex.: `***.456.789-**`).
+- **Prazo de guarda**: 30 dias após o fim do curso (ou após `cursos.guarda_desde`; Sumé conta de 10/12/2026),
+  uma tarefa diária (`src/db/guarda.ts`) apaga e-mail, WhatsApp, escola e função. Nome, CPF, certificado,
+  respostas e relação oficial ficam; a relação é congelada antes, se faltar.
 - Painel admin protegido; nunca expor lista de inscritos em rota pública.
 
 ## Stack
@@ -106,7 +109,6 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 ## Pendências com o cliente
 
 - Nome e cargo do responsável pela Evolução que assina o certificado.
-- Dados da política de privacidade: encarregado, prazo de guarda e data da versão final.
 - Logo da Evolução em alta resolução e assinatura digitalizada do responsável.
 - Por município: logo da prefeitura, nome e assinatura do(a) secretário(a) de Educação.
 - Confirmar "Sem custo para o cursista" na home; texto "A Evolução"; fotos reais.

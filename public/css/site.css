@@ -573,6 +573,21 @@ a:hover {
 .busca-municipio .btn {
   flex: 1 1 auto;
 }
+.busca-cpf input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: 20px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 14px 0;
+  color: var(--texto);
+}
+.busca-cpf input::placeholder {
+  color: #5b6673;
+}
 .vantagens {
   display: flex;
   flex-wrap: wrap;
@@ -1330,6 +1345,39 @@ img.curso-topo-foto {
 .prazo-vagas meter::-moz-meter-bar {
   background: var(--destaque);
   border-radius: var(--pilula);
+}
+
+/* Cartão de certificado no lugar do prazo (curso concluído) */
+.cartao-certificado {
+  max-width: 460px;
+  border: 2px solid var(--destaque);
+  scroll-margin-top: 24px;
+}
+.cartao-certificado h2 {
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.passos-certificado {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #dceaf3;
+}
+.passos-certificado li::marker {
+  color: var(--destaque);
+  font-weight: 700;
+}
+.cartao-certificado .form-linha {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+}
+.cartao-certificado .form-linha .alerta,
+.cartao-certificado .form-linha .campo-site {
+  flex: none;
 }
 
 /* --------------------------------------------------- Curso: corpo claro */

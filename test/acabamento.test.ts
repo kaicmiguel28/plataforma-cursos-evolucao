@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { PRIVACIDADE } from "../src/config";
 import app from "../src/index";
 import { ACESSO } from "./acesso-teste";
 import { criarCurso, limparBanco } from "./util";
@@ -92,5 +93,21 @@ describe("material do cliente (dez/2026)", () => {
     expect(html).toContain('src="/img/marca/logo-evolucao-160.png"');
     expect(html).toMatch(/logo-evolucao-160\.png" alt="[^"]+" width="75" height="56"/);
     expect(html).toMatch(/logo-evolucao-160\.png" alt="Evolução" width="59" height="44"/);
+  });
+});
+
+describe("dados da versão de lançamento", () => {
+  it("política: encarregado, contato e data da versão", async () => {
+    const html = await (await get("/privacidade")).text();
+    expect(html).toContain("Kaic Miguel, da KosMik Sistemas Educacionais");
+    expect(html).toContain("contato@kosmikedu.com.br");
+    expect(html).toContain("10 de dezembro de 2026");
+    expect(html).toContain("30 dias após o fim do curso");
+    expect(html).not.toContain("Texto provisório");
+  });
+
+  it("não publica a política como definitiva com campo em aberto", () => {
+    const emAberto = Object.values(PRIVACIDADE).some((v) => typeof v === "string" && v.includes("["));
+    expect(emAberto && !PRIVACIDADE.provisoria).toBe(false);
   });
 });

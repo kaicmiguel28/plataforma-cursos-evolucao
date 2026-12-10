@@ -47,6 +47,27 @@ function Pino() {
 
 const nomeMunicipio = (c: CursoComTotal) => (c.municipio_uf ? `${c.municipio}-${c.municipio_uf}` : c.municipio);
 
+/** Curso concluído com certificados liberados: o cartão leva direto ao download. */
+function CartaoCertificado({ curso }: { curso: CursoComTotal }) {
+  return (
+    <a href={`/curso/${curso.slug}`} class="cartao-curso">
+      <div class="cartao-foto">
+        <CapaCurso curso={curso} sizes="(min-width: 1280px) 400px, (min-width: 720px) 50vw, 100vw" />
+        <span class="etiqueta etiqueta-escura">{nomeMunicipio(curso)}</span>
+      </div>
+      <div class="cartao-corpo">
+        <h3>{curso.titulo}</h3>
+        <p class="cartao-info">{curso.carga_horaria} horas</p>
+        <div class="cartao-rodape">
+          <span class="btn btn-destaque">
+            Baixar certificado <span aria-hidden="true">→</span>
+          </span>
+        </div>
+      </div>
+    </a>
+  );
+}
+
 function CartaoCurso({ curso, agora }: { curso: CursoComTotal; agora: string }) {
   const estado = estadoInscricoes(curso, agora);
   const prazo = estado === "abertas" ? textoPrazo(curso.fim_inscricoes, agora) : null;
@@ -87,6 +108,13 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
     .filter((x) => x.e === "em_breve")
     .map((x) => x.c)
     .sort((a, b) => a.inicio_inscricoes.localeCompare(b.inicio_inscricoes));
+  // Sem nenhum curso aberto ou em breve, quem chega veio buscar o certificado:
+  // o topo mostra o campo de CPF. Volta ao normal sozinho no próximo curso.
+  const concluidos = comEstado
+    .filter((x) => x.e === "encerradas" && x.c.certificados_liberados_em !== null)
+    .map((x) => x.c);
+  const focoCertificado = municipios.length === 0 && concluidos.length > 0;
+  const unico = concluidos.length === 1 ? concluidos[0]! : null;
 
   return (
     <LayoutSite
@@ -95,6 +123,7 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
       compartilhar={origem ? { origem, caminho: "/" } : undefined}
       cabecalhoSobreposto
       scripts={["/js/mascaras.js"]}
+      inscricoesAbertas={abertos.length > 0}
     >
       {/* Topo */}
       <section class="hero">
@@ -107,11 +136,11 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
               </div>
             </div>
             <div class="mosaico-col">
-              <Foto nome="professora" alt="" sizes="20vw" class="r34 pos-55" carregamento="eager" />
-              <Foto nome="oficina" alt="" sizes="20vw" class="r45 pos-70" carregamento="eager" />
+              <Foto nome="sala" alt="" sizes="20vw" class="r34 pos-55" carregamento="eager" />
+              <Foto nome="turma" alt="" sizes="20vw" class="r45 pos-70" carregamento="eager" />
             </div>
             <div class="mosaico-col">
-              <Foto nome="palestra" alt="" sizes="20vw" class="r45 pos-25" carregamento="eager" />
+              <Foto nome="formadora" alt="" sizes="20vw" class="r45 pos-70" carregamento="eager" />
               <Foto nome="menino" alt="" sizes="20vw" class="r11 pos-35" carregamento="eager" />
             </div>
           </div>
@@ -121,15 +150,62 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
 
         <div class="ct hero-conteudo">
           <div class="hero-texto">
-            <span class="etiqueta etiqueta-celeste entra">Formação continuada para redes municipais</span>
+            <span class="etiqueta etiqueta-celeste entra">
+              {focoCertificado
+                ? `Certificados disponíveis${unico ? ` · ${nomeMunicipio(unico)}` : ""}`
+                : "Formação continuada para redes municipais"}
+            </span>
             <h1 class="titulo-hero entra entra-2">
-              Formação que <em>transforma</em> a sala de aula
+              {focoCertificado ? (
+                <>
+                  Baixe aqui o seu <em>certificado</em>
+                </>
+              ) : (
+                <>
+                  Formação que <em>transforma</em> a sala de aula
+                </>
+              )}
             </h1>
             <span class="barrinha entra entra-2" aria-hidden="true"></span>
             <p class="hero-subtitulo entra entra-3">
-              Escolha o curso do seu município, faça a inscrição em poucos minutos e baixe seu certificado ao final,
-              tudo por aqui.
+              {focoCertificado ? (
+                <>
+                  {unico ? (
+                    <>
+                      Concluiu o curso <strong>{unico.titulo}</strong>?
+                    </>
+                  ) : (
+                    "Concluiu um curso da Evolução?"
+                  )}{" "}
+                  Digite seu CPF para baixar o certificado em PDF.
+                </>
+              ) : (
+                "Escolha o curso do seu município, faça a inscrição em poucos minutos e baixe seu certificado ao final, tudo por aqui."
+              )}
             </p>
+            {focoCertificado && (
+              <form
+                method="post"
+                action={unico ? `/curso/${unico.slug}/certificado` : "/certificados"}
+                class="busca-municipio busca-cpf entra entra-3"
+              >
+                <label>
+                  <span class="visualmente-oculto">Seu CPF</span>
+                  <input
+                    name="cpf"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength={14}
+                    placeholder="Digite seu CPF"
+                    data-mascara="cpf"
+                    required
+                  />
+                </label>
+                <button type="submit" class="btn btn-acao btn-grande">
+                  Baixar certificado
+                </button>
+              </form>
+            )}
             {municipios.length > 0 && (
               <form method="get" action="/#cursos" class="busca-municipio entra entra-3" role="search">
                 <label>
@@ -172,10 +248,18 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
         <div class="cabeca-secao">
           <div>
             <h2 class="titulo-secao">
-              {municipioAtual ? `Cursos em ${municipioAtual.nome}` : "Inscrições abertas"}
+              {focoCertificado
+                ? "Cursos concluídos"
+                : municipioAtual
+                  ? `Cursos em ${municipioAtual.nome}`
+                  : "Inscrições abertas"}
             </h2>
             <p class="texto-apoio">
-              {municipios.length > 1 ? "Cursos com vagas agora. Filtre pelo seu município." : "Cursos com vagas agora."}
+              {focoCertificado
+                ? "Certificados prontos para baixar. Os próximos cursos com inscrições abertas aparecerão aqui."
+                : municipios.length > 1
+                  ? "Cursos com vagas agora. Filtre pelo seu município."
+                  : "Cursos com vagas agora."}
             </p>
           </div>
           {municipios.length > 1 && (
@@ -196,7 +280,13 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
           )}
         </div>
 
-        {abertos.length > 0 ? (
+        {focoCertificado ? (
+          <div class="grade-cursos">
+            {concluidos.map((c) => (
+              <CartaoCertificado curso={c} />
+            ))}
+          </div>
+        ) : abertos.length > 0 ? (
           <div class="grade-cursos">
             {abertos.map((c) => (
               <CartaoCurso curso={c} agora={agora} />
@@ -235,8 +325,8 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
           <div class="bento">
             <div class="bloco bloco-foto largo">
               <Foto
-                nome="palestra"
-                alt="Formador conduzindo um encontro com professores"
+                nome="turma"
+                alt="Formadora conduzindo um encontro com profissionais de apoio escolar em Sumé-PB"
                 sizes="(min-width: 701px) 66vw, 100vw"
               />
               <div>
@@ -340,7 +430,7 @@ export function PaginaInicial({ cursos, agora, municipios, municipioAtual, orige
 
       {/* A Evolução */}
       <section id="sobre" class="sobre">
-        <Foto nome="oficina" alt="" sizes="100vw" />
+        <Foto nome="sala" alt="" sizes="100vw" />
         <div class="ct">
           <div class="sobre-texto">
             <span class="sobretitulo">A Evolução</span>

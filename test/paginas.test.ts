@@ -52,14 +52,18 @@ describe("página do curso: cartão do prazo", () => {
     expect(html).not.toContain("<form");
   });
 
-  it("encerradas: com botão de certificado quando liberado", async () => {
+  it("encerradas: com certificado liberado, o download ocupa o topo", async () => {
     const id = await criarCurso({ slug: "passado", inicio: -30, fim: -1 });
     expect(await pagina("/curso/passado")).toContain("Inscrições encerradas em");
-    expect(await pagina("/curso/passado")).not.toContain("Baixar meu certificado");
+    expect(await pagina("/curso/passado")).not.toContain("Baixe seu certificado");
     await liberar(id);
     const html = await pagina("/curso/passado");
-    expect(html).toContain('href="#certificado" class="btn btn-claro btn-grande">Baixar meu certificado');
-    expect(html).toContain('id="certificado"');
+    expect(html).toContain("Baixe seu certificado</h2>");
+    expect(html).toContain("Certificados disponíveis");
+    expect(html.match(/action="\/curso\/passado\/certificado"/g)).toHaveLength(1);
+    expect(html.match(/id="certificado"/g)).toHaveLength(1);
+    expect(html).not.toContain("Inscrições encerradas");
+    expect(html).not.toContain("Inscrições abertas");
   });
 
   it("esgotadas: aviso no cartão", async () => {

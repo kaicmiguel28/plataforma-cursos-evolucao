@@ -94,9 +94,18 @@ export function PaginaPrivacidade() {
 
         <h2>Por quanto tempo guardamos</h2>
         <p>
-          Os dados são mantidos por {p.prazoRetencao}, para comprovar a prestação do serviço ao município e
-          permitir a validação dos certificados. Depois disso, são excluídos ou anonimizados, salvo obrigação legal
-          de guarda.
+          <strong>E-mail, WhatsApp, escola e função</strong> ficam na sua inscrição até {p.prazoRetencao} e depois são
+          apagados. No curso de apoio escolar realizado em Sumé-PB em 2026, o prazo conta a partir de 10 de dezembro
+          de 2026.
+        </p>
+        <p>
+          <strong>Nome, CPF, dados do certificado e respostas ao questionário</strong> continuam guardados depois desse
+          prazo, para que você possa baixar o certificado de novo, para que terceiros confirmem a autenticidade dele e
+          para avaliar os cursos.
+        </p>
+        <p>
+          <strong>A relação oficial de inscritos</strong>, com nome, CPF, escola, função e data da inscrição, também é
+          mantida, para comprovar ao município o serviço prestado.
         </p>
 
         <h2>Cookies</h2>

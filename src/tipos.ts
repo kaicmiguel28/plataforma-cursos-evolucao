@@ -45,6 +45,8 @@ export type Curso = {
   fim_inscricoes: string;
   data_inicio_curso: string | null;
   data_fim_curso: string | null;
+  /** Conta o prazo de guarda a partir desta data, e não do fim do curso (exceção). */
+  guarda_desde: string | null;
   vagas: number | null;
   regra_certificado: RegraCertificado;
   tipo_avaliacao: TipoAvaliacao | null;
@@ -147,6 +149,7 @@ export type InscritoSnapshot = {
   inscricao_id: number;
   nome: string;
   cpf: string;
+  /** Sempre "" nas relações novas: não saem no documento e têm prazo de guarda. */
   email: string;
   whatsapp: string;
   escola: string;

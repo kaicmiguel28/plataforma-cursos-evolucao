@@ -37,6 +37,10 @@
     }
   ],
 
+  // Todo dia às 3h de Fortaleza (6h UTC): apaga os dados de contato dos
+  // cursos com prazo de guarda vencido (src/db/guarda.ts).
+  "triggers": { "crons": ["0 6 * * *"] },
+
   // Em produção o padrão é "producao" (painel exige Cloudflare Access).
   // Localmente, .dev.vars define AMBIENTE=desenvolvimento.
   "vars": {

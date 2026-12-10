@@ -4,7 +4,7 @@
 // 1. Copia as fontes Sora e Atkinson Hyperlegible (woff2, subsets latin e
 //    latin-ext) dos pacotes @fontsource para public/fonts/, com as licenças.
 // 2. Gera versões das fotos de public/img/fotos/*.jpg em 800 e 1600 px de
-//    largura, em WebP e JPEG (ex.: professora-800.webp), para srcset.
+//    largura, em WebP e JPEG (ex.: turma-800.webp), para srcset.
 //
 // Os arquivos gerados são versionados: o site não depende do npm em produção.
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -81,7 +81,7 @@ console.log("Ícones: public/favicon.svg, public/favicon-48.png, public/apple-to
 const logoCartao = await sharp("public/img/marca/logo-evolucao-completa.png").resize({ height: 240 }).png().toBuffer();
 const { width: logoL } = await sharp(logoCartao).metadata();
 const cartaoL = logoL + 120;
-await sharp("public/img/fotos/professora.jpg")
+await sharp("public/img/fotos/turma.jpg")
   .resize(1200, 630, { fit: "cover" })
   .composite([
     {
