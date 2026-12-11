@@ -5,11 +5,22 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
 
+  // Conta Cloudflare do cliente (Evolução). Fixada para que nenhum comando
+  // vá parar em outra conta a que o desenvolvedor também tenha acesso.
+  "account_id": "f4dc40e179950bed893b8ed169202467",
+
   // O painel /admin é protegido pelo Cloudflare Access no domínio próprio.
   // As URLs *.workers.dev e de preview ficam desligadas para que não exista
   // nenhum caminho até o Worker que passe por fora do Access.
   "workers_dev": false,
   "preview_urls": false,
+
+  // Domínio do cliente (zona na mesma conta Cloudflare). O "www" também
+  // atende, para quem digitar com ele.
+  "routes": [
+    { "pattern": "evolucaoconsultoria.abc.br", "custom_domain": true },
+    { "pattern": "www.evolucaoconsultoria.abc.br", "custom_domain": true }
+  ],
 
   // O PDF do certificado é gerado no navegador. Antes do dev e do deploy, o
   // gerador é empacotado em public/js/certificado.js (arquivo gerado).
@@ -30,9 +41,8 @@
     {
       "binding": "DB",
       "database_name": "plataforma-cursos",
-      // Placeholder: o ID real só existe depois de criar o banco na conta do
-      // cliente (wrangler d1 create). Para o D1 local qualquer valor funciona.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Banco na conta do cliente (criado em 10/12/2026, região ENAM).
+      "database_id": "75cd6a6c-3481-4015-8e4d-09f639851efd",
       "migrations_dir": "migrations"
     }
   ],

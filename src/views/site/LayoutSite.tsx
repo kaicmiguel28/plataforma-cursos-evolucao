@@ -39,6 +39,7 @@ function Links() {
   return (
     <>
       <a href="/#cursos">Cursos</a>
+      <a href="/#sobre">Quem somos</a>
       <a href="/#como">Como funciona</a>
       <a href="/#certificados">Certificados</a>
     </>

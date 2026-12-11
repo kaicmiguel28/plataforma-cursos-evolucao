@@ -385,9 +385,8 @@ async function frente(
   simbolo(p, s, 242 + 320, 176 + 320, 640, 0.06);
   faixa(p, s, 196);
 
-  // Títulos da faixa.
-  texto(p, "FORMAÇÃO CONTINUADA", 72, { base: 76, tamanho: 17, fonte: f.soraBold, cor: C.celeste, espacamento: 3.4 });
-  texto(p, "CERTIFICADO", 72, { base: 146, tamanho: 76, fonte: f.soraExtra, cor: C.branco, espacamento: -0.76 });
+  // Título da faixa, centralizado na altura do cartão das logos.
+  texto(p, "CERTIFICADO", 72, { base: 124, tamanho: 76, fonte: f.soraExtra, cor: C.branco, espacamento: -0.76 });
 
   // Cartão branco com as logos (Evolução + prefeitura, se houver).
   const logoEvolucao = await doc.embedPng(logoEvolucaoPng);
@@ -474,12 +473,13 @@ async function frente(
   // ---- Rodapé: dados da Evolução | código + QR.
   linhaHorizontal(p, 80, 1043, 700, 1, C.linha);
   texto(p, `${EVOLUCAO.nome} · CNPJ ${EVOLUCAO.cnpj}`, 80, { base: 727, tamanho: 13, fonte: f.negrito });
-  texto(p, `${EVOLUCAO.endereco.replace(/, (?!\d)/g, " · ")} · ${EVOLUCAO.email}`, 80, {
-    base: 746,
-    tamanho: 13,
-    fonte: f.normal,
-    cor: C.texto2,
-  });
+  // Endereço e e-mail em linhas separadas: juntos não cabem antes do código.
+  for (const [linha, base] of [
+    [EVOLUCAO.endereco.replace(/, (?!\d)/g, " · "), 745],
+    [EVOLUCAO.email, 763],
+  ] as const) {
+    texto(p, linha, 80, { base, tamanho: 13, fonte: f.normal, cor: C.texto2 });
+  }
   const dominio = url.replace(/^https?:\/\//, "").replace(/\/validar\/.*$/, "");
   qrCode(p, url, 981, 706, 62);
   texto(p, "Código de validação", 969, { base: 722, tamanho: 12.5, fonte: f.normal, cor: C.texto2, alinhar: "dir" });

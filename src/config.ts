@@ -8,7 +8,7 @@ export const NOME_SITE = "Cursos de Formação";
 export const EVOLUCAO = {
   nome: "Evolução Consultoria & Assessoria Educacional",
   cnpj: "47.918.549/0001-23",
-  endereco: "Rua João Machado, 267, Campina Grande-PB, CEP 58400-510",
+  endereco: "Rua João Machado, 267, CXPST 20210127, Prata, Campina Grande-PB, CEP 58400-510",
   email: "evolucao.consultoria.net@gmail.com",
   /** Telefone/WhatsApp (documento "Quem Somos", dez/2026). */
   whatsapp: "(83) 98739-1777",
