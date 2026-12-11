@@ -18,8 +18,8 @@
   // Domínio do cliente (zona na mesma conta Cloudflare). O "www" também
   // atende, para quem digitar com ele.
   "routes": [
-    { "pattern": "evolucaoconsultoria.abc.br", "custom_domain": true },
-    { "pattern": "www.evolucaoconsultoria.abc.br", "custom_domain": true }
+    { "pattern": "evolucaoconsultoria.abc.br", "zone_name": "evolucaoconsultoria.abc.br", "custom_domain": true },
+    { "pattern": "www.evolucaoconsultoria.abc.br", "zone_name": "evolucaoconsultoria.abc.br", "custom_domain": true }
   ],
 
   // O PDF do certificado é gerado no navegador. Antes do dev e do deploy, o
