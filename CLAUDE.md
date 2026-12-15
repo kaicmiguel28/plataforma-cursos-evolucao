@@ -22,7 +22,8 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
    município como comprovante para receber o pagamento por cursista.
 4. **Aptidão ao certificado**: avaliação e requisitos são feitos **fora do site**; o admin
    marca manualmente, por curso, quem está apto. Para curso já realizado, o painel importa a
-   lista de aprovados colada da planilha (só nome e CPF, `origem = importada`).
+   lista de **todos os inscritos** colada da planilha (só nome e CPF, `origem = importada`);
+   depois o admin marca os aptos na lista de inscritos.
    Opcionalmente o curso exige um **questionário de satisfação** (definido em
    `src/questionarios.ts`) que só o apto vê e responde antes de baixar o certificado.
 5. **Certificado automático**: PDF com nome, CPF, curso, carga horária, período, código de

@@ -32,7 +32,7 @@ type PropsImportar = {
 export function PaginaImportar({
   curso,
   texto = "",
-  marcarAptos = true,
+  marcarAptos = false,
   corrigirMaiusculas = true,
   resultado,
   erro,
@@ -42,9 +42,9 @@ export function PaginaImportar({
       <Voltar curso={curso} />
       <h1>Importar cursistas</h1>
       <p class="dica">
-        Para cursos já realizados, com lista enviada pelo cliente. Cole as colunas <strong>nome</strong> e{" "}
+        Para cursos já realizados: cole a lista de <strong>todos os inscritos</strong> enviada pelo cliente, com as colunas <strong>nome</strong> e{" "}
         <strong>CPF</strong> copiadas da planilha (uma pessoa por linha; pode vir com outras colunas). Linhas sem CPF,
-        como cabeçalhos, são ignoradas. Quem já está no curso não é alterado.
+        como cabeçalhos, são ignoradas. Quem já está no curso não é alterado. Depois, marque quem está apto ao certificado na lista de inscritos do curso.
       </p>
 
       {erro && (
@@ -100,7 +100,7 @@ export function PaginaImportar({
         </label>
         <label class="campo-check">
           <input type="checkbox" name="marcar_aptos" value="sim" checked={marcarAptos} />
-          <span>Marcar todos da lista como aptos ao certificado (lista de aprovados).</span>
+          <span>Marcar todos da lista como aptos ao certificado (só se a lista tiver apenas aprovados).</span>
         </label>
         <p>
           <button type="submit" class="botao">

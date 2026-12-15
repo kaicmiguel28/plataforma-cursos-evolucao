@@ -163,15 +163,18 @@ async function emitir(
 
 export type ResultadoCertificado =
   | { ok: true; certificado: Certificado }
-  | { ok: false; motivo: "nao_liberado" | "indisponivel" }
+  /** "nao_inscrito": CPF fora da lista do curso; "nao_apto": inscrito, mas não cumpre a regra. */
+  | { ok: false; motivo: "nao_liberado" | "nao_inscrito" | "nao_apto" }
   /** Apto, mas ainda não respondeu o questionário obrigatório do curso. */
   | { ok: false; motivo: "questionario_pendente"; inscricao: Inscricao };
 
 /**
  * Certificado do cursista que informou o CPF. Emite na primeira vez.
  *
- * "indisponivel" cobre tanto "CPF não inscrito" quanto "não cumpre a regra"
- * de propósito: a resposta não revela se alguém está inscrito no curso.
+ * Distingue "não inscrito" de "não apto" (decisão do cliente, dez/2026: o
+ * cursista precisa saber se o problema é a lista ou os requisitos). Isso
+ * revela se um CPF está inscrito; o limite de tentativas por IP dificulta
+ * consultas em massa.
  */
 export async function certificadoDoCursista(
   db: D1Database,
@@ -185,12 +188,12 @@ export async function certificadoDoCursista(
     .prepare("SELECT * FROM inscricoes WHERE curso_id = ? AND cpf = ?")
     .bind(curso.id, cpf)
     .first<Inscricao>();
-  if (!inscricao) return { ok: false, motivo: "indisponivel" };
+  if (!inscricao) return { ok: false, motivo: "nao_inscrito" };
 
   const existente = await buscarCertificadoPorInscricao(db, inscricao.id);
   if (existente) return { ok: true, certificado: existente };
 
-  if (!(await elegivel(db, curso, inscricao.id))) return { ok: false, motivo: "indisponivel" };
+  if (!(await elegivel(db, curso, inscricao.id))) return { ok: false, motivo: "nao_apto" };
   if (curso.questionario && !(await respondeuQuestionario(db, inscricao.id))) {
     return { ok: false, motivo: "questionario_pendente", inscricao };
   }

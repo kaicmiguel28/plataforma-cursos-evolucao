@@ -88,6 +88,13 @@ describe("leitura da lista colada", () => {
 });
 
 describe("importação pelo painel", () => {
+  it("por padrão importa a lista de inscritos sem marcar ninguém como apto", async () => {
+    const id = await cursoComQuestionario();
+    const pagina = await (await get(`/admin/cursos/${id}/importar`)).text();
+    expect(pagina).toContain("todos os inscritos");
+    expect(pagina).toMatch(/<input type="checkbox" name="marcar_aptos" value="sim"\/>/);
+  });
+
   it("grava só nome e CPF, marca aptos e não altera quem já estava no curso", async () => {
     const id = await cursoComQuestionario();
     await inserirInscricao(id, { nome: "Pelo Site", cpf: CPF_OUTRO });

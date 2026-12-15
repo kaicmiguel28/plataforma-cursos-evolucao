@@ -155,8 +155,12 @@ async function paginaDoCertificado(c: Context<AppEnv>, curso: CursoPublico, cert
   return c.html(<PaginaGerarCertificado dados={dados} cursoSlug={curso.slug} cursoTitulo={cert.curso_titulo} />);
 }
 
-const MSG_INDISPONIVEL =
-  "Não há certificado disponível para este CPF neste curso. Se você concluiu o curso com aproveitamento e acredita que é um erro, entre em contato com a Evolução.";
+const MSG_NAO_INSCRITO =
+  "Certificado indisponível para este CPF neste curso: o CPF em questão não está presente na lista de inscritos.";
+const MSG_NAO_APTO =
+  "Certificado indisponível para este CPF neste curso: os requisitos de conclusão não foram atingidos.";
+const mensagemIndisponivel = (motivo: "nao_inscrito" | "nao_apto") =>
+  motivo === "nao_inscrito" ? MSG_NAO_INSCRITO : MSG_NAO_APTO;
 
 /** Questionário obrigatório (só para quem está apto e ainda não respondeu). */
 function paginaDoQuestionario(
@@ -200,9 +204,7 @@ publico.post("/curso/:slug/certificado", limitarTentativas("certificado"), async
   if (r.ok) return paginaDoCertificado(c, curso, r.certificado);
   if (r.motivo === "questionario_pendente") return paginaDoQuestionario(c, curso, r.inscricao);
   if (r.motivo === "nao_liberado") return erro("Os certificados deste curso ainda não foram liberados.", 409);
-  // Mesma mensagem para "não inscrito" e "não cumpre a regra": não revela
-  // se o CPF está inscrito no curso.
-  return erro(MSG_INDISPONIVEL, 404);
+  return erro(mensagemIndisponivel(r.motivo), 404);
 });
 
 /**
@@ -226,7 +228,7 @@ publico.post("/curso/:slug/questionario", limitarTentativas("certificado"), asyn
   const r = await certificadoDoCursista(db, curso, cpf, agora);
   if (r.ok) return paginaDoCertificado(c, curso, r.certificado); // já respondeu antes
   if (r.motivo === "nao_liberado") return erro("Os certificados deste curso ainda não foram liberados.", 409);
-  if (r.motivo !== "questionario_pendente") return erro(MSG_INDISPONIVEL, 404);
+  if (r.motivo !== "questionario_pendente") return erro(mensagemIndisponivel(r.motivo), 404);
 
   const questionario = buscarQuestionario(curso.questionario)!;
   const valores: Record<string, string> = {};
@@ -243,7 +245,7 @@ publico.post("/curso/:slug/questionario", limitarTentativas("certificado"), asyn
 
   await salvarRespostas(db, r.inscricao.id, { questionario: questionario.id, respostas: validacao.respostas }, agora);
   const depois = await certificadoDoCursista(db, curso, cpf, agora);
-  if (!depois.ok) return erro(MSG_INDISPONIVEL, 404);
+  if (!depois.ok) return erro(MSG_NAO_APTO, 404);
   return paginaDoCertificado(c, curso, depois.certificado);
 });
 

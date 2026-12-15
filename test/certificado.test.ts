@@ -86,7 +86,7 @@ describe("download pelo cursista", () => {
     expect(total!.n).toBe(1);
   });
 
-  it("mesma mensagem para CPF não inscrito e para quem não cumpre a regra", async () => {
+  it("mensagens diferentes para CPF não inscrito e para quem não cumpre a regra", async () => {
     const id = await criarCurso({ slug: "c3" });
     await inserirInscricao(id, { nome: "Ana Souza", cpf: "52998224725" });
     await definirRegra(id, "concluinte_marcado");
@@ -96,9 +96,12 @@ describe("download pelo cursista", () => {
     const naoConcluinte = await baixar("c3", "529.982.247-25");
     expect(naoInscrito.status).toBe(404);
     expect(naoConcluinte.status).toBe(404);
-    const msg = "Não há certificado disponível para este CPF";
-    expect(await naoInscrito.text()).toContain(msg);
-    expect(await naoConcluinte.text()).toContain(msg);
+    const htmlNaoInscrito = await naoInscrito.text();
+    const htmlNaoConcluinte = await naoConcluinte.text();
+    expect(htmlNaoInscrito).toContain("não está presente na lista de inscritos");
+    expect(htmlNaoInscrito).not.toContain("requisitos de conclusão");
+    expect(htmlNaoConcluinte).toContain("os requisitos de conclusão não foram atingidos");
+    expect(htmlNaoConcluinte).not.toContain("lista de inscritos");
   });
 
   it("CPF inválido é recusado antes de consultar", async () => {
