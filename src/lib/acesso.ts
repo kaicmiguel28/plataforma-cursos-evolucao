@@ -38,6 +38,39 @@ export type ConfigAcesso = { teamDomain?: string; aud?: string };
 
 export type ResultadoAcesso = { ok: true; email?: string } | { ok: false; motivo: string };
 
+/**
+ * Senha provisória do painel (HTTP Basic, usuário "admin"), usada só enquanto
+ * o Cloudflare Access não estiver configurado. A senha fica no segredo
+ * ADMIN_SENHA (wrangler secret put ADMIN_SENHA); com menos de 20 caracteres é
+ * ignorada e o painel continua fechado.
+ */
+export const USUARIO_ADMIN = "admin";
+export const TAMANHO_MINIMO_SENHA = 20;
+
+export function senhaProvisoriaAtiva(senha: string | undefined): senha is string {
+  return typeof senha === "string" && senha.length >= TAMANHO_MINIMO_SENHA;
+}
+
+/** "sem" = não mandou credenciais; "errada" = mandou e não confere. */
+export async function conferirSenhaBasica(
+  cabecalho: string | undefined,
+  senha: string,
+): Promise<"ok" | "sem" | "errada"> {
+  const m = cabecalho?.match(/^Basic\s+([A-Za-z0-9+/=]+)\s*$/i);
+  if (!m) return "sem";
+  let decodificado: string;
+  try {
+    decodificado = new TextDecoder().decode(Uint8Array.from(atob(m[1]!), (ch) => ch.charCodeAt(0)));
+  } catch {
+    return "errada";
+  }
+  const esperado = `${USUARIO_ADMIN}:${senha}`;
+  // Compara os hashes em tempo constante (não revela quantos caracteres batem).
+  const hash = async (t: string) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  const [a, b] = await Promise.all([hash(decodificado), hash(esperado)]);
+  return crypto.subtle.timingSafeEqual(a, b) ? "ok" : "errada";
+}
+
 export async function validarTokenAcesso(token: string | undefined, config: ConfigAcesso): Promise<ResultadoAcesso> {
   const teamDomain = config.teamDomain?.replace(/\/+$/, "");
   if (!teamDomain || !config.aud) return { ok: false, motivo: "Access não configurado (ACCESS_TEAM_DOMAIN/ACCESS_AUD)" };

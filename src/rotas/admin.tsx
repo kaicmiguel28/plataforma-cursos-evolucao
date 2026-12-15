@@ -14,7 +14,7 @@ import { buscarMunicipio, listarMunicipios } from "../db/municipios";
 import { definirLiberacao, emitirPendentes, salvarConclusoes, situacaoCertificados } from "../db/certificados";
 import { cursoComContatoApagado } from "../db/guarda";
 import { buscarRelacao, filtrarInscricoes, gerarRelacao, listarInscricoes, listarRelacoes } from "../db/relacoes";
-import { validarTokenAcesso } from "../lib/acesso";
+import { conferirSenhaBasica, senhaProvisoriaAtiva, validarTokenAcesso } from "../lib/acesso";
 import { buscarArquivo, RE_CHAVE, salvarImagem, validarImagem, type ImagemValida } from "../lib/arquivos";
 import { municipiosAdmin } from "./municipios";
 import { definirConfig, lerConfig } from "../db/configuracoes";
@@ -64,10 +64,35 @@ import { PaginaErro } from "../views/Paginas";
  * quem fez login. Este middleware é uma segunda barreira: valida a
  * assinatura do token do Access (ver lib/acesso.ts). Sem token válido, ou com
  * o Access não configurado, o painel fica fechado — nunca aberto.
+ * Enquanto o Access não estiver configurado, vale a senha provisória
+ * (segredo ADMIN_SENHA, HTTP Basic), só por HTTPS e com limite de tentativas
+ * erradas por IP. Com o Access configurado, a senha deixa de valer.
  * Em desenvolvimento local (AMBIENTE=desenvolvimento) a checagem é pulada.
  */
 const exigirAcesso = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.env.AMBIENTE !== "desenvolvimento") {
+  const accessConfigurado = Boolean(c.env.ACCESS_TEAM_DOMAIN && c.env.ACCESS_AUD);
+  if (c.env.AMBIENTE !== "desenvolvimento" && !accessConfigurado && senhaProvisoriaAtiva(c.env.ADMIN_SENHA)) {
+    const url = new URL(c.req.url);
+    if (url.protocol !== "https:") {
+      url.protocol = "https:";
+      return c.redirect(url.toString(), 301);
+    }
+    const r = await conferirSenhaBasica(c.req.header("Authorization"), c.env.ADMIN_SENHA);
+    if (r !== "ok") {
+      const ip = c.req.header("CF-Connecting-IP");
+      if (r === "errada" && c.env.LIMITE_PUBLICO && ip) {
+        const { success } = await c.env.LIMITE_PUBLICO.limit({ key: `admin:${ip}` });
+        if (!success) {
+          c.header("Retry-After", "60");
+          return c.text("Muitas tentativas. Aguarde um minuto.", 429);
+        }
+      }
+      if (r === "errada") console.warn("Senha do painel incorreta");
+      c.header("WWW-Authenticate", 'Basic realm="Painel Evolucao", charset="UTF-8"');
+      c.header("Cache-Control", "no-store");
+      return c.html(<PaginaErro titulo="Acesso negado" mensagem="Informe o usuário e a senha do painel." />, 401);
+    }
+  } else if (c.env.AMBIENTE !== "desenvolvimento") {
     const r = await validarTokenAcesso(c.req.header("Cf-Access-Jwt-Assertion"), {
       teamDomain: c.env.ACCESS_TEAM_DOMAIN,
       aud: c.env.ACCESS_AUD,

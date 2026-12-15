@@ -52,6 +52,50 @@ describe("painel protegido pelo Cloudflare Access", () => {
   });
 });
 
+describe("senha provisória do painel (sem Access)", () => {
+  const SENHA = "uma-senha-provisoria-bem-longa-123";
+  const SEM_ACCESS = { ACCESS_TEAM_DOMAIN: "", ACCESS_AUD: "", ADMIN_SENHA: SENHA };
+  const basico = (usuario: string, senha: string) => ({ Authorization: `Basic ${btoa(`${usuario}:${senha}`)}` });
+  const pedir = (url: string, headers: Record<string, string> = {}, ambiente: Record<string, unknown> = SEM_ACCESS) =>
+    app.request(url, { headers }, { ...env, ...ambiente });
+  const HTTPS = "https://evolucaoconsultoria.abc.br/admin";
+
+  it("aceita usuário e senha certos", async () => {
+    expect((await pedir(HTTPS, basico("admin", SENHA))).status).toBe(200);
+  });
+
+  it("pede a senha (401 com WWW-Authenticate) e recusa senha ou usuário errados", async () => {
+    const sem = await pedir(HTTPS);
+    expect(sem.status).toBe(401);
+    expect(sem.headers.get("WWW-Authenticate")).toContain("Basic");
+    expect((await pedir(HTTPS, basico("admin", "errada"))).status).toBe(401);
+    expect((await pedir(HTTPS, basico("outro", SENHA))).status).toBe(401);
+    expect((await pedir(HTTPS, { Authorization: "Basic !!!" })).status).toBe(401);
+  });
+
+  it("manda http para https antes de pedir a senha", async () => {
+    const r = await pedir("http://evolucaoconsultoria.abc.br/admin?x=1", basico("admin", SENHA));
+    expect(r.status).toBe(301);
+    expect(r.headers.get("Location")).toBe("https://evolucaoconsultoria.abc.br/admin?x=1");
+  });
+
+  it("ignora senha curta demais (painel continua fechado)", async () => {
+    const r = await pedir(HTTPS, basico("admin", "curta"), { ...SEM_ACCESS, ADMIN_SENHA: "curta" });
+    expect(r.status).toBe(403);
+  });
+
+  it("com o Access configurado a senha deixa de valer", async () => {
+    expect((await pedir(HTTPS, basico("admin", SENHA), { ADMIN_SENHA: SENHA })).status).toBe(403);
+    expect((await pedir(HTTPS, ACESSO, { ADMIN_SENHA: SENHA })).status).toBe(200);
+  });
+
+  it("bloqueia excesso de senhas erradas do mesmo IP", async () => {
+    const tentar = () => pedir(HTTPS, { ...basico("admin", "errada"), "CF-Connecting-IP": "203.0.113.77" });
+    const { resposta } = await ateBloquear(tentar);
+    expect(resposta.status).toBe(429);
+  });
+});
+
 describe("limite de tentativas", () => {
   it("bloqueia excesso de consultas do mesmo IP com 429", async () => {
     const consultar = (ip: string) =>

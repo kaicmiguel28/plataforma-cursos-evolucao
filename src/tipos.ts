@@ -6,6 +6,8 @@ export type Bindings = {
   ACCESS_TEAM_DOMAIN?: string;
   /** Cloudflare Access: Application Audience (AUD) Tag do /admin. */
   ACCESS_AUD?: string;
+  /** Senha provisória do painel (segredo), enquanto o Access não for configurado. */
+  ADMIN_SENHA?: string;
   /** Limitador de requisições dos formulários públicos (ver lib/limite.ts). */
   LIMITE_PUBLICO?: RateLimit;
 };
