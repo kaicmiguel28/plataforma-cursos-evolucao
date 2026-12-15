@@ -4,9 +4,10 @@ Projeto desenvolvido pela KosMik Sistemas Educacionais para a Evolução Consult
 (CNPJ 47.918.549/0001-23), que oferece cursos de formação contratados por municípios.
 Projeto exclusivo deste cliente.
 
-> **Trabalho em andamento:** leia `docs/HANDOFF-visual-e-ajustes.md` — decisões de dez/2026
-> (aptidão manual, municípios, módulos, visual imersivo, certificado) e as etapas a executar.
-> Referências visuais em `docs/design/`.
+> **No ar desde 11/12/2026** em https://evolucaoconsultoria.abc.br (conta Cloudflare do
+> cliente). Estado da produção, como publicar atualizações e proteção do painel: seção
+> **Produção** do `README.md`. Decisões de dez/2026 (aptidão manual, municípios, módulos,
+> visual imersivo, certificado): `docs/HANDOFF-visual-e-ajustes.md`; referências em `docs/design/`.
 
 Toda a interface, mensagens de erro e textos do site são em **português do Brasil**.
 
@@ -75,14 +76,17 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
   100 e-mails/dia — o site deve funcionar sem depender do e-mail (confirmação na tela e
   certificado baixado pela página do curso informando CPF).
 - **Proteção do painel**: Cloudflare Access na rota `/admin` (sem implementar login próprio).
-- Desenvolvimento local com `wrangler dev` e D1 local. **Não publicar nada** até o cliente
-  autorizar.
+  Enquanto o Access não for configurado (o Zero Trust exige cartão do cliente), vale uma
+  **senha provisória** (segredo `ADMIN_SENHA`, HTTP Basic); com o Access configurado, ela deixa
+  de valer.
+- Desenvolvimento local com `wrangler dev` e D1 local. O site está publicado (cliente
+  autorizou em dez/2026); atualizações vão ao ar com `npx wrangler deploy` depois dos testes.
 
 ## Contas e custos
 
 - Domínio, conta Cloudflare e conta Resend ficam **no nome do cliente**; o desenvolvedor
   tem acesso de administrador.
-- Custo fixo esperado do cliente: domínio .com.br (~R$ 40/ano). Hospedagem e e-mail nos
+- Custo fixo esperado do cliente: domínio .abc.br (~R$ 40/ano). Hospedagem e e-mail nos
   planos gratuitos.
 
 ## Modelo de dados (ponto de partida)
@@ -104,8 +108,11 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 3. **Certificados** (modelo provisório) — feito.
 4. ~~Avaliação online~~ — **removida** do escopo (requisitos são controlados fora do site).
 5. **Ajustes de dez/2026** — feito (Etapas 1 a 6 de `docs/HANDOFF-visual-e-ajustes.md`).
-6. **Acabamento** — em andamento: certificado e relação em PDF gerados no navegador, política de privacidade,
-   ícone e prévia de compartilhamento feitos; falta a publicação quando o cliente autorizar.
+6. **Acabamento** — feito: certificado e relação em PDF gerados no navegador, política de privacidade,
+   ícone e prévia de compartilhamento.
+7. **Publicação** — feito em 11/12/2026: domínio `evolucaoconsultoria.abc.br`, banco D1 com o
+   curso de Sumé, tarefa diária de limpeza. Falta trocar a senha provisória do painel pelo
+   Cloudflare Access.
 
 ## Pendências com o cliente
 
@@ -114,5 +121,6 @@ Toda a interface, mensagens de erro e textos do site são em **português do Bra
 - Por município: logo da prefeitura, nome e assinatura do(a) secretário(a) de Educação.
 - Confirmar "Sem custo para o cursista" na home; texto "A Evolução"; fotos reais.
 - Formato (presencial/online/híbrido) por curso.
-- Datas do primeiro curso (inscrições não abrem antes de janeiro/2027).
-- Domínio (ainda não registrado).
+- Datas do próximo curso com inscrições pelo site.
+- Cartão no Cloudflare Zero Trust (plano Free, sem custo) para trocar a senha provisória do
+  painel pelo Access.

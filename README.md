@@ -30,7 +30,7 @@ npm run dev                      # http://localhost:8787
 | `npm run types`      | Regenera `worker-configuration.d.ts` após mudar o `wrangler.jsonc` |
 | `npm run assets`     | Copia as fontes (Sora, Atkinson Hyperlegible) para `public/fonts/` e gera as versões das fotos, da logo, os ícones do site e a imagem de compartilhamento (rodar após trocar fotos ou logo) |
 
-Não há script de deploy de propósito: nada é publicado até o cliente autorizar.
+Não há script de deploy de propósito: a publicação é manual (ver **Produção**).
 
 ## Estrutura
 
@@ -61,73 +61,70 @@ O **PDF da relação de inscritos** (painel) segue o mesmo caminho: no Worker el
 congelado e `public/js/relacao.js` gera o arquivo (`src/lib/exportar/pdf.ts`). O XLSX (~5 ms com
 300 inscritos) e o CSV continuam sendo gerados no Worker.
 
-## Publicação (somente quando o cliente autorizar)
+## Produção
 
-Tudo fica na conta Cloudflare **do cliente**, com o desenvolvedor como administrador.
+Publicado em **11/12/2026**, com autorização do cliente, em **https://evolucaoconsultoria.abc.br**
+(o `www` também atende). Tudo fica na conta Cloudflare **do cliente** (conta da Evolução),
+com o desenvolvedor como Super Administrator.
 
-### Antes de começar
+| Item | Valor |
+|------|-------|
+| Conta Cloudflare | `account_id` fixado no `wrangler.jsonc` (evita publicar em outra conta) |
+| Worker | `plataforma-cursos` (sem URL `*.workers.dev` nem de preview) |
+| Banco D1 | `plataforma-cursos`, região ENAM (`database_id` no `wrangler.jsonc`) |
+| Domínio | `evolucaoconsultoria.abc.br`, registrado no registro.br, DNS na Cloudflare (plano Free) |
+| Rotas | custom domain para a raiz e o `www`, com `zone_name` explícito (a Cloudflare não deduz a zona de um `.abc.br`) |
+| Tarefa diária | `0 6 * * *` (3h de Fortaleza): limpeza dos contatos vencidos |
+| Painel `/admin` | senha provisória (ver abaixo) |
 
-- [ ] Autorização do cliente para publicar
-- [ ] Domínio registrado (registro.br) e com os nameservers apontando para a Cloudflare
-- [ ] Textos em `src/config.ts` preenchidos (responsável pela Evolução, dados da política de
-      privacidade) e `PRIVACIDADE.provisoria` trocado para `false`
-- [ ] Assinatura da Evolução enviada em `/admin/evolucao` (depois de publicar)
-- [ ] Cada município com logo da prefeitura, nome e assinatura do(a) secretário(a) em
-      `/admin/municipios` (o painel avisa o que falta antes de liberar os certificados)
-- [ ] `npm test` e `npm run typecheck` passando
+Dados iniciais: o curso de Sumé (69 cursistas aptos, módulos, logos e assinaturas) foi enviado ao
+banco de produção a partir do banco local, uma única vez.
 
-### 1. Banco de dados
-
-```sh
-npx wrangler login                          # entrar na conta do cliente
-npx wrangler d1 create plataforma-cursos    # copie o database_id para o wrangler.jsonc
-npx wrangler d1 migrations apply DB --remote
-```
-
-Não rode o `seeds/dev.sql` em produção: os cursos reais são cadastrados pelo painel.
-
-### 2. Domínio
-
-No `wrangler.jsonc`, adicione a rota do domínio:
-
-```jsonc
-"routes": [{ "pattern": "seudominio.com.br", "custom_domain": true }]
-```
-
-`workers_dev` e `preview_urls` continuam `false`, para que o site só exista no domínio (onde o
-Access protege o painel).
-
-### 3. Cloudflare Access no /admin
-
-1. Painel Cloudflare → **Zero Trust** → escolha o nome da equipe (ex.: `minhaequipe`).
-2. **Access → Applications → Add an application → Self-hosted**:
-   - domínio `seudominio.com.br`, caminho `admin` (cobre `/admin` e tudo abaixo);
-   - política **Allow** com o e-mail do desenvolvedor (login por código enviado ao e-mail).
-3. Copie a **Application Audience (AUD) Tag** da aplicação.
-4. Preencha no `wrangler.jsonc`:
-   - `ACCESS_TEAM_DOMAIN`: `https://minhaequipe.cloudflareaccess.com`
-   - `ACCESS_AUD`: a AUD Tag copiada
-
-Sem esses dois valores o painel responde 403 para todos (falha segura).
-
-### 4. Publicar
+### Publicar uma atualização
 
 ```sh
-npm run types && npm run typecheck && npm test
+npm run typecheck && npm test
 npx wrangler deploy
 ```
 
-### 5. Conferir depois de publicar
+Para mudar dados em produção sem o painel, use `npx wrangler d1 execute plataforma-cursos --remote`
+(com cuidado: não há desfazer além do Time Travel). Migrations novas:
+`npx wrangler d1 migrations apply plataforma-cursos --remote`.
 
-- [ ] `https://seudominio.com.br/admin` pede login do Access; depois do login, o painel abre
-- [ ] Sem login (aba anônima), `/admin` não mostra nada
-- [ ] Página de um curso abre no celular e a inscrição funciona
-- [ ] Certificado de teste gerado e baixado no celular (Android e iPhone)
-- [ ] Link de um curso colado no WhatsApp mostra título e imagem
-- [ ] `/privacidade` sem o aviso de texto provisório
-- [ ] Curso de Sumé com "Contar o prazo de guarda a partir de" = 10/12/2026
-- [ ] Tarefa diária ativa (painel Cloudflare → Worker → Settings → Trigger events)
-- [ ] `https://seudominio.com.br/robots.txt` bloqueia `/admin` e `/validar`
+> O D1 local é guardado por `database_id`. Ao trocar o ID no `wrangler.jsonc` (como na
+> publicação), o `wrangler dev` passa a abrir um banco vazio; copie o `.sqlite` antigo de
+> `.wrangler/state/v3/d1/miniflare-D1DatabaseObject/` para o nome novo.
+
+### Proteção do painel
+
+**Hoje: senha provisória.** O Cloudflare Zero Trust (Access) exige um cartão de crédito do cliente,
+mesmo no plano gratuito, e isso ainda não foi combinado. Enquanto `ACCESS_TEAM_DOMAIN` e
+`ACCESS_AUD` estiverem vazios, o `/admin` pede usuário `admin` e a senha guardada no segredo
+`ADMIN_SENHA` (HTTP Basic, só por HTTPS, limite de tentativas erradas por IP). Para trocar a senha:
+
+```sh
+npx wrangler secret put ADMIN_SENHA    # mínimo de 20 caracteres
+```
+
+**Depois: Cloudflare Access.** Quando o cliente cadastrar o cartão no Zero Trust:
+
+1. Zero Trust → escolha o nome da equipe (ex.: `evolucao`).
+2. **Controles de acesso → Aplicativos → Adicionar → Auto-hospedado**:
+   - `evolucaoconsultoria.abc.br` e `www.evolucaoconsultoria.abc.br`, caminho `admin`;
+   - política **Permitir** com o e-mail do desenvolvedor (login por código enviado ao e-mail).
+3. Preencha no `wrangler.jsonc` `ACCESS_TEAM_DOMAIN` (`https://<equipe>.cloudflareaccess.com`) e
+   `ACCESS_AUD` (Application Audience Tag) e publique. A senha provisória deixa de valer sozinha;
+   depois apague o segredo com `npx wrangler secret delete ADMIN_SENHA`.
+
+### Conferido no ar (11/12/2026)
+
+- [x] Home, página de Sumé, `/validar` e `/privacidade` respondem; `www` também
+- [x] CPF fora da lista recebe a mensagem certa; código de validação inexistente dá 404
+- [x] `/admin` sem senha ou com senha errada dá 401; `http://` redireciona para `https://`
+- [x] HSTS e Content-Security-Policy ativos
+- [x] Cursistas já baixando certificado e respondendo o questionário
+- [ ] "Always Use HTTPS" ligado na Cloudflare (SSL/TLS → Edge Certificates)
+- [ ] Web Analytics desligado (o script injetado é bloqueado pela CSP e só gera aviso no console)
 
 ### Backup
 
@@ -135,7 +132,8 @@ O D1 guarda o histórico recente (Time Travel) e permite restaurar a um ponto an
 cópia completa em arquivo:
 
 ```sh
-npx wrangler d1 export DB --remote --output backup-AAAA-MM-DD.sql
+npx wrangler d1 export plataforma-cursos --remote --output backup-AAAA-MM-DD.sql
 ```
 
-Faça uma cópia ao fim de cada período de inscrições e depois de gerar cada relação oficial.
+Faça uma cópia ao fim de cada período de inscrições e depois de gerar cada relação oficial. O
+arquivo contém dados pessoais: guarde fora do repositório.
