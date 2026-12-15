@@ -123,7 +123,7 @@ npx wrangler secret put ADMIN_SENHA    # mínimo de 20 caracteres
 - [x] `/admin` sem senha ou com senha errada dá 401; `http://` redireciona para `https://`
 - [x] HSTS e Content-Security-Policy ativos
 - [x] Cursistas já baixando certificado e respondendo o questionário
-- [ ] "Always Use HTTPS" ligado na Cloudflare (SSL/TLS → Edge Certificates)
+- [x] "Always Use HTTPS" ligado na Cloudflare (SSL/TLS → Edge Certificates): `http://` redireciona com 301 para `https://` (conferido em 14/12/2026)
 - [ ] Web Analytics desligado (o script injetado é bloqueado pela CSP e só gera aviso no console)
 
 ### Backup
